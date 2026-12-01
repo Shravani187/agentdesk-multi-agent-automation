@@ -1,0 +1,14 @@
+[
+  {"name": "Priya Nair", "email": "priya@example.com", "company": "Monsoon Yoga Studio", "website": "",
+   "message": "Hi! We're opening a second yoga studio next month and need a simple one-page landing page with class times and a signup button. Budget is around $600. Can you help this week?"},
+  {"name": "Daniel Ortiz", "email": "dan@example.com", "company": "Ortiz Plumbing", "website": "",
+   "message": "Our current website looks outdated and doesn't work on phones. We need a redesign, about 6 pages: services, areas we cover, reviews, contact. Not urgent, maybe within two months."},
+  {"name": "SEO Experts Team", "email": "offers@example.com", "company": "", "website": "",
+   "message": "We sell high quality SEO backlinks and guest post packages at cheap rates. Reply for our crypto and casino friendly offers."},
+  {"name": "Mei Chen", "email": "mei@example.com", "company": "Kettle & Crumb Bakery", "website": "",
+   "message": "We want to sell our cakes online with delivery slots. Need an online store with about 30 products, a checkout and an order page for staff. Launching on the 15th, so it's urgent."},
+  {"name": "Arjun Mehta", "email": "arjun@example.com", "company": "Mehta Accounting", "website": "",
+   "message": "Clients keep emailing the same questions about tax deadlines and documents. Could you build an AI chatbot for our website that answers from our FAQ and books consultations? Budget $3k."},
+  {"name": "Sofia Rossi", "email": "sofia@example.com", "company": "Rossi Interiors", "website": "",
+   "message": "We get leads from our contact form, Instagram and email and they end up in a spreadsheet. I'd like to automate sending them into our CRM with a reply email and a reminder to follow up."}
+]

@@ -1,0 +1,12 @@
+# Free deploy on Render. Add LLM_API_KEY (free Groq key) under Environment for LLM-written research and proposals.
+services:
+  - type: web
+    name: agentdesk-multi-agent-automation
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEBHOOK_TOKEN
+        generateValue: true

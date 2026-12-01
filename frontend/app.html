@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgentDesk dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='3' width='26' height='26' rx='8' fill='%23a78bfa'/></svg>">
+  <script type="module" src="/src/app.js"></script>
+</head>
+<body class="dash">
+  <section class="auth" id="auth" hidden>
+    <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>AgentDesk</a>
+    <form class="auth-card" id="login">
+      <h1>Log in</h1>
+      <label>Email<input name="email" type="email" required value="demo@agentdesk.app" autocomplete="email"></label>
+      <label>Password<input name="password" type="password" required value="demo1234" autocomplete="current-password"></label>
+      <button class="btn">Open dashboard</button>
+      <p class="err" role="alert"></p>
+      <p class="small">The demo login is pre-filled. Data is shared with other visitors and emails go to a demo outbox.</p>
+    </form>
+  </section>
+
+  <div class="shell" id="shell" hidden>
+    <aside class="side">
+      <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>AgentDesk</a>
+      <nav aria-label="Dashboard">
+        <button data-view="pipeline" aria-current="page">Pipeline</button>
+        <button data-view="automations">Automations</button>
+        <button data-view="outbox">Outbox</button>
+        <button data-view="mcp">MCP</button>
+        <button data-view="model">Fine-tuned model</button>
+      </nav>
+      <button class="link logout" id="logout">Log out</button>
+    </aside>
+    <main class="main">
+      <div class="stats" id="stats"></div>
+
+      <section data-panel="pipeline">
+        <div class="row"><h1>Pipeline</h1><button class="btn btn-sm" id="new-lead">+ Add lead</button></div>
+        <div class="board" id="board"></div>
+      </section>
+
+      <section data-panel="automations" hidden>
+        <h1>Automations</h1>
+        <div class="cards2">
+          <article class="card"><h3>Follow-up rule</h3><p>When a proposal is sent and the lead doesn't move on, AgentDesk emails a polite follow-up after <b>3 days</b>. A scheduler checks every 30 seconds.</p>
+            <button class="btn btn-sm" id="fast-forward">Fast-forward 4 days and run now</button><p class="ok" id="ff-msg" role="status"></p></article>
+          <article class="card"><h3>Inbound webhook</h3><p>Send leads from n8n, Zapier, Make, Tally or any form tool. POST JSON with <code>name</code>, <code>email</code> and <code>message</code>:</p>
+            <pre class="code"><code id="webhook"></code></pre></article>
+        </div>
+      </section>
+
+      <section data-panel="outbox" hidden><h1>Outbox</h1><p class="muted">Proposals and follow-ups the automation "sent". The demo never emails anyone.</p><div id="outbox" class="outbox"></div></section>
+
+      <section data-panel="mcp" hidden>
+        <h1>Model Context Protocol</h1>
+        <p class="muted">AgentDesk is also an MCP server, so you can work the pipeline from Claude Desktop, Cursor or another agent: "show leads waiting for approval", "run the agents on lead 7", "approve it".</p>
+        <div class="cards2">
+          <article class="card"><h3>Local (stdio), e.g. Claude Desktop</h3><pre class="code"><code>{ "mcpServers": { "agentdesk": {
+  "command": "python", "args": ["-m", "app.mcp_server"],
+  "cwd": "path/to/agentdesk/backend" } } }</code></pre></article>
+          <article class="card"><h3>Remote (streamable HTTP)</h3><pre class="code"><code id="mcp-url"></code></pre><p class="small">Send your login token as <code>Authorization: Bearer …</code></p></article>
+        </div>
+        <h3>Tools</h3>
+        <ul class="tools"><li><code>list_leads</code> filter by status</li><li><code>get_lead</code> full details and trace</li><li><code>create_lead</code> from an email or call</li>
+          <li><code>run_agents</code> triage → research → write → review</li><li><code>approve_proposal</code> send and schedule a follow-up</li><li><code>pipeline_stats</code> counts and value</li></ul>
+      </section>
+
+      <section data-panel="model" hidden>
+        <h1>Fine-tuned triage model</h1>
+        <p class="muted" id="model-note"></p>
+        <div id="model"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="drawer" id="drawer" aria-labelledby="d-title">
+    <div class="d-head"><div><p class="eyebrow" id="d-status"></p><h2 id="d-title"></h2><p class="muted" id="d-sub"></p></div><button class="x" id="d-close" aria-label="Close">✕</button></div>
+    <div class="graph" id="graph"></div>
+    <div class="d-body">
+      <div><h3>Message</h3><p class="msg" id="d-msg"></p><div class="chips" id="d-chips"></div><div id="d-quote"></div>
+        <h3>Agent trace</h3><ol class="trace" id="d-trace"></ol></div>
+      <div><h3>Proposal draft</h3><textarea id="d-proposal" rows="16" aria-label="Proposal draft"></textarea><div class="issues" id="d-issues"></div>
+        <div class="actions"><button class="btn btn-ghost btn-sm" id="d-run">Run agents</button><button class="btn btn-ghost btn-sm danger" id="d-reject">Reject</button><button class="btn btn-sm" id="d-approve">Approve &amp; send</button></div>
+        <p class="err" id="d-err" role="alert"></p></div>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="add-dialog">
+    <form method="dialog" id="add-form" class="lead-form"><h2 class="full">Add a lead</h2>
+      <label>Name<input name="name" required minlength="2"></label><label>Email<input name="email" type="email" required></label>
+      <label>Company<input name="company"></label><label>Website<input name="website"></label>
+      <label class="full">Message<textarea name="message" rows="4" required minlength="10"></textarea></label>
+      <div class="actions full"><button class="btn btn-ghost btn-sm" value="cancel" formnovalidate>Cancel</button><button class="btn btn-sm" value="ok">Add and run agents</button></div></form>
+  </dialog>
+</body>
+</html>

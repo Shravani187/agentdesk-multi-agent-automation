@@ -1,0 +1,32 @@
+@use 'tokens' as *;
+
+.muted { color: $muted; }
+.nav {
+  position: fixed; inset: 0 0 auto; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: 1rem clamp(1rem, 4vw, 3rem);
+  background: linear-gradient(180deg, rgba(7, 11, 20, 0.92), rgba(7, 11, 20, 0)); backdrop-filter: blur(6px);
+  nav { display: flex; gap: 1.5rem; align-items: center; }
+  nav a:not(.btn) { color: $muted; text-decoration: none; &:hover { color: $text; } }
+  @include bp(720px) { nav a:not(.btn) { display: none; } }
+}
+.logo { border-radius: 7px; }
+.card { padding: 1.4rem; border-radius: $radius; border: 1px solid $line; background: linear-gradient(160deg, $surface-2, $surface);
+  p { color: $muted; margin: 0 0 0.8rem; } h3 { margin-bottom: 0.4rem; } }
+.lead-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; .full { grid-column: 1 / -1; }
+  @include bp(640px) { grid-template-columns: 1fr; } }
+.eyebrow { color: $accent; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.78rem; margin: 0; }
+.code { background: $bg; border: 1px solid $line; border-radius: 10px; padding: 0.9rem; overflow-x: auto; font-size: 0.82rem; margin: 0; code { background: none; padding: 0; } }
+
+// Agent graph
+.graph svg, .hero-graph svg { width: 100%; height: auto; overflow: visible; }
+.graph svg { max-height: 150px; }
+.edge { stroke: $line; stroke-width: 2; fill: none; stroke-dasharray: 4 6; transition: stroke 0.4s; &.lit { stroke: url(#g); stroke-dasharray: none; } }
+.loop { fill: none; stroke: $violet; stroke-width: 1.5; stroke-dasharray: 3 5; opacity: 0; transition: opacity 0.4s; &.on { opacity: 0.9; } }
+.packet { fill: $sky; filter: drop-shadow(0 0 6px $sky); opacity: 0; }
+.node {
+  circle { fill: $surface; stroke: $line; stroke-width: 2; transition: fill 0.4s, stroke 0.4s; }
+  text { text-anchor: middle; fill: $muted; font-family: $font; }
+  .ic { font-size: 18px; } .lb { font-size: 13px; font-weight: 700; fill: $text; } .sb { font-size: 10px; }
+  &.done circle { fill: rgba(167, 139, 250, 0.18); stroke: $accent; } &.done .ic { fill: $accent; }
+  &.active circle { stroke: $sky; fill: rgba(56, 189, 248, 0.15); filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.6)); } &.active .ic { fill: $sky; }
+  &.stopped { opacity: 0.3; }
+}

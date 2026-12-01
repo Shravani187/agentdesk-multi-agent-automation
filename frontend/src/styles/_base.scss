@@ -1,0 +1,38 @@
+@use 'tokens' as *;
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: $bg; color: $text; font: 16px/1.6 $font; -webkit-font-smoothing: antialiased; }
+a { color: $accent; }
+:focus-visible { @include focus; }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 0.5em; }
+code { background: rgba(45, 212, 191, 0.1); padding: 0.1em 0.4em; border-radius: 6px; font-size: 0.9em; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: -999px; &:focus { left: 1rem; top: 1rem; z-index: 99; background: $surface; padding: 0.5rem 1rem; } }
+.small { font-size: 0.85rem; color: $muted; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border: 0; cursor: pointer;
+  padding: 0.85rem 1.4rem; border-radius: 999px; font: 600 1rem $font; color: #04121a; background: $grad; text-decoration: none;
+  box-shadow: 0 8px 30px rgba(45, 212, 191, 0.25); transition: transform 0.2s, box-shadow 0.2s;
+  &:hover { transform: translateY(-2px); box-shadow: 0 12px 36px rgba(56, 189, 248, 0.35); }
+  &:disabled { opacity: 0.6; cursor: wait; }
+}
+.btn-sm { padding: 0.55rem 1rem; font-size: 0.9rem; }
+.btn-ghost { background: transparent; color: $text; border: 1px solid $line; box-shadow: none; &:hover { border-color: $accent; box-shadow: none; } }
+.link { background: none; border: 0; color: $accent; cursor: pointer; font: inherit; padding: 0; text-decoration: underline; }
+.danger { color: $danger; }
+.brand { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 700; font-size: 1.15rem; color: $text; text-decoration: none; }
+.logo { width: 22px; height: 22px; border-radius: 50%; background: $grad; box-shadow: 0 0 18px rgba(45, 212, 191, 0.6); }
+.err { color: $danger; min-height: 1.2em; margin: 0.4rem 0; font-size: 0.9rem; }
+.ok { color: $ok; min-height: 1.2em; }
+
+input, select, textarea {
+  width: 100%; padding: 0.7rem 0.85rem; border-radius: 10px; border: 1px solid $line; background: $bg; color: $text; font: inherit;
+  &:focus { border-color: $accent; outline: none; box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.2); }
+}
+label { display: grid; gap: 0.35rem; font-size: 0.9rem; color: $muted; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

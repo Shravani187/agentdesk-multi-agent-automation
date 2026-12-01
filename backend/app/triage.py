@@ -1,0 +1,86 @@
+"""Lead triage: a fine-tuned small LLM (LoRA on SmolLM2-135M) when available, then a hosted LLM, then rules.
+Output: {"service": <catalog key or "other">, "size": small|medium|large, "priority": high|medium|low, "spam": bool}"""
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+
+from . import llm
+from .catalog import SERVICES
+from .config import settings
+
+LABELS = {"service": [*SERVICES, "other"], "size": ["small", "medium", "large"], "priority": ["high", "medium", "low"]}
+SPAM = re.compile(r"\b(seo backlinks?|crypto|casino|guest post|viagra|loan offer|bitcoin|forex)\b", re.I)
+URGENT = re.compile(r"\b(asap|urgent|this week|next week|deadline|launch(ing)? on|by (monday|friday|the \d+))\b", re.I)
+BIG = re.compile(r"\b(\d{2,}\s*(pages|screens|products)|enterprise|multi-?language|complex|large|marketplace)\b", re.I)
+SMALL = re.compile(r"\b(simple|small|quick|single|one[- ]page|minor|just a)\b", re.I)
+BUDGET = re.compile(r"\$\s?(\d[\d,]*)k?|(\d[\d,]*)\s?(usd|dollars)", re.I)
+
+PROMPT = "Classify this sales lead. Reply with JSON only: " + json.dumps(
+    {"service": "|".join(LABELS["service"]), "size": "small|medium|large", "priority": "high|medium|low", "spam": "true|false"})
+
+
+def clean(d: dict) -> dict:
+    out = {k: (d.get(k) if d.get(k) in v else v[1] if k != "service" else "other") for k, v in LABELS.items()}
+    out["spam"] = str(d.get("spam")).lower() == "true"
+    return out
+
+
+def rules(text: str) -> dict:
+    t = text.lower()
+    if SPAM.search(t):
+        return {"service": "other", "size": "small", "priority": "low", "spam": True}
+    scores = {k: sum(w in t for w in s["keywords"]) for k, s in SERVICES.items()}
+    service = max(scores, key=scores.get) if max(scores.values()) else "other"
+    size = "large" if BIG.search(t) else "small" if SMALL.search(t) else "medium"
+    m = BUDGET.search(t)
+    budget = int((m.group(1) or m.group(2)).replace(",", "")) * (1000 if m and "k" in m.group(0).lower() else 1) if m else 0
+    priority = "high" if URGENT.search(t) or budget >= 3000 else "low" if service == "other" else "medium"
+    return {"service": service, "size": size, "priority": priority, "spam": False}
+
+
+@lru_cache
+def _local_model():
+    """Load base model + LoRA adapter once. Returns None if torch/adapter aren't installed."""
+    path = Path(settings.triage_model_dir)
+    if not (path / "adapter_config.json").exists():
+        return None
+    try:
+        import torch
+        from peft import PeftModel
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+    except ImportError:
+        return None
+    tok = AutoTokenizer.from_pretrained(settings.triage_base_model)
+    model = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(settings.triage_base_model, torch_dtype=torch.float32), path).merge_and_unload()
+    return tok, model.eval()
+
+
+def format_prompt(text: str) -> str:
+    return f"<|im_start|>user\n{PROMPT}\n\nLead:\n{text[:1200]}<|im_end|>\n<|im_start|>assistant\n"
+
+
+def local(text: str) -> dict:
+    import torch
+    tok, model = _local_model()
+    ids = tok(format_prompt(text), return_tensors="pt")
+    with torch.no_grad():
+        out = model.generate(**ids, max_new_tokens=48, do_sample=False, pad_token_id=tok.eos_token_id)
+    reply = tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True)
+    return clean(json.loads(re.search(r"\{.*?\}", reply, re.S).group(0)))
+
+
+def classify(text: str) -> tuple[dict, str]:
+    """Returns (labels, backend used)."""
+    backend = settings.triage_backend
+    if backend in ("auto", "local") and _local_model():
+        try:
+            return local(text), "fine-tuned SmolLM2-135M (LoRA)"
+        except Exception:
+            pass
+    if backend in ("auto", "llm") and llm.configured():
+        try:
+            return clean(llm.ask_json(PROMPT, text[:1500])), f"LLM ({settings.llm_model})"
+        except Exception:
+            pass
+    return rules(text), "rules"

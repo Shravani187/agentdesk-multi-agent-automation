@@ -1,0 +1,5 @@
+# Only for fine-tuning and running the local triage model (not needed for the hosted demo)
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.*
+transformers==4.46.*
+peft==0.13.*
