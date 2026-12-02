@@ -67,7 +67,7 @@ def ask(system: str, user: str, temperature: float = 0.1) -> str:
         raise
     except Exception as e:  # callers fall back gracefully; log so failures are visible in the host's logs
         global last_error
-        last_error = f"{type(e).__name__}: {str(e)[:200]}"
+        last_error = re.sub(r"org_\w+", "org_…", f"{type(e).__name__}: {str(e)[:200]}")  # health is public: hide account IDs
         log.warning("LLM call failed: %s", last_error)
         raise
 
