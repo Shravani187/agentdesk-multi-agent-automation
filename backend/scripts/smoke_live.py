@@ -138,9 +138,6 @@ for name, fn in [("health", health), ("pages + security headers", pages), ("auth
 for ok, name, detail in results:
     print(f"{'PASS' if ok else 'FAIL'}  {name}  {detail}")
 print(f"\n{sum(r[0] for r in results)}/{len(results)} passed against {BASE}")
-sys.exit(0 if all(r[0] for r in results) else 1)
-
-
 def routing_report():
     h = c.get("/api/health").json()["llm"] or {}
     for m, st in h.get("models", {}).items():
@@ -149,3 +146,5 @@ def routing_report():
 
 
 routing_report()
+
+sys.exit(0 if all(r[0] for r in results) else 1)
