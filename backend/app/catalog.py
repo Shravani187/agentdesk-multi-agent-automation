@@ -1,36 +1,32 @@
-"""Service catalog and deterministic pricing. Agents call `quote` as a tool so prices are never invented by a model."""
+"""Service catalog and deterministic pricing, loaded from the business owner's config (business.json).
+Agents call these functions as tools, so prices, timelines and deposits are never invented by a model."""
+import json
+from pathlib import Path
 
-SERVICES = {
-    "landing_page": {"name": "Landing page design & build", "base": 350, "per": 120, "unit": "extra section", "days": 7,
-                     "keywords": ["landing", "one page", "launch page", "homepage", "single page"]},
-    "website": {"name": "Business website (5-8 pages)", "base": 900, "per": 110, "unit": "extra page", "days": 18,
-                "keywords": ["website", "site", "redesign", "pages", "wordpress", "webflow"]},
-    "ecommerce": {"name": "E-commerce store", "base": 1400, "per": 25, "unit": "extra product template", "days": 25,
-                  "keywords": ["shop", "store", "e-commerce", "ecommerce", "checkout", "shopify", "products"]},
-    "mobile_app": {"name": "Mobile app UI design", "base": 1100, "per": 70, "unit": "extra screen", "days": 21,
-                   "keywords": ["app", "ios", "android", "mobile", "screens"]},
-    "ai_chatbot": {"name": "AI chatbot / RAG assistant", "base": 1200, "per": 150, "unit": "extra integration", "days": 14,
-                   "keywords": ["chatbot", "ai assistant", "rag", "gpt", "llm", "faq bot", "support bot"]},
-    "automation": {"name": "AI workflow automation", "base": 800, "per": 140, "unit": "extra workflow", "days": 10,
-                   "keywords": ["automate", "automation", "workflow", "zapier", "n8n", "crm", "integration", "agent"]},
-}
-SIZES = {"small": 0, "medium": 3, "large": 7}  # extra units on top of the base package
+from .config import settings
+
+_path = Path(settings.business_config)
+BUSINESS = json.loads((_path if _path.is_absolute() else Path(__file__).resolve().parent.parent / _path).read_text(encoding="utf-8"))
+SERVICES = BUSINESS["services"]
+SIZES = BUSINESS["scopes"]  # project scope -> extra units on top of the base package (NOT the client's business size)
+CURRENCY = BUSINESS["catalog_currency"]
+DEPOSIT_PERCENT = BUSINESS["deposit_percent"]
 
 
 def quote(service: str, size: str = "medium") -> dict:
     s = SERVICES.get(service)
     if not s:
-        return {"service": service, "name": "Custom project", "total": None, "days": None,
-                "note": "Needs a discovery call before pricing."}
-    extra = SIZES.get(size, 3)
+        return {"service": service, "name": "Custom project", "total": None, "days": None, "currency": CURRENCY,
+                "note": "Quotation pending: needs a short discovery conversation before pricing."}
+    extra = SIZES.get(size, SIZES["medium"])
     total = s["base"] + extra * s["per"]
     return {"service": service, "name": s["name"], "size": size, "base": s["base"], "extras": extra, "unit": s["unit"],
-            "per": s["per"], "total": total, "currency": "USD", "days": s["days"] + extra * 2,
-            "deposit": round(total * 0.4)}
+            "per": s["per"], "total": total, "currency": CURRENCY, "days": s["days"] + extra * s.get("days_per_unit", 2),
+            "deposit": round(total * DEPOSIT_PERCENT / 100)}
 
 
 def describe(service: str) -> str:
     s = SERVICES.get(service)
     if not s:
-        return "Not in the standard catalog: propose a paid discovery call."
-    return f"{s['name']}: from ${s['base']} (+${s['per']} per {s['unit']}), about {s['days']} days for the base package."
+        return "Not in the standard catalog: a discovery conversation is needed before pricing."
+    return f"{s['name']}: from {CURRENCY} {s['base']:,} (+{s['per']:,} per {s['unit']}), about {s['days']} days for the base package."

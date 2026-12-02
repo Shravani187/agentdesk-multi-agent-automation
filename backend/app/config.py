@@ -23,12 +23,30 @@ class Settings(BaseSettings):
     triage_base_model: str = "HuggingFaceTB/SmolLM2-135M-Instruct"
 
     jwt_secret: str = "dev-only-change-me"
-    owner_email: str = "demo@agentdesk.app"
-    owner_password: str = "demo1234"
-    webhook_token: str = "demo-webhook-token"
+    # Shared public demo workspace (emails masked, webhooks disabled). Real users register their own workspace.
+    demo_email: str = "demo@agentdesk.app"
+    demo_password: str = "demo1234"
     seed_demo: bool = True
+    allow_registration: bool = True
 
-    follow_up_days: float = 3
+    business_config: str = "business.json"
+    fx_source_url: str = "https://api.frankfurter.dev/v1/latest?base=USD"
+    fx_fallback: str | None = None  # optional owner-configured rates JSON with "as_of"
+    fx_cache_hours: float = 12
+
+    # Email: "simulated" stores messages in the Outbox only. "smtp" needs every SMTP_* value and never applies to the demo workspace.
+    email_delivery: str = "simulated"
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None
+
+    # Hostnames allowed for the MCP HTTP endpoint (DNS-rebinding protection)
+    public_hosts: str = "agentdesk-multi-agent-automation.onrender.com,localhost:*,127.0.0.1:*,testserver"
+    max_body_bytes: int = 32_768
+
+    follow_up_days: float = 3  # default for new workspaces; each workspace can change it
     scheduler_seconds: int = 30
     max_review_rounds: int = 2
     public_rate_per_min: int = 10

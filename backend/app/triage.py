@@ -10,8 +10,9 @@ from .catalog import SERVICES
 from .config import settings
 
 LABELS = {"service": [*SERVICES, "other"], "size": ["small", "medium", "large"], "priority": ["high", "medium", "low"]}
-SPAM = re.compile(r"\b(seo backlinks?|crypto|casino|guest post|viagra|loan offer|bitcoin|forex)\b", re.I)
-URGENT = re.compile(r"\b(asap|urgent|this week|next week|deadline|launch(ing)? on|by (monday|friday|the \d+))\b", re.I)
+SPAM = re.compile(r"\b(seo backlinks?|crypto|casino|guest posts?|viagra|loan offer|bitcoin|forex|you (have )?won|claim your|free prize|lottery|jackpot|you are a winner)\b", re.I)
+URGENT = re.compile(r"\b(asap|urgent(ly)?|immediately|tomorrow|this week|next week|within \d+ days|deadline|launch(ing)? on|by (monday|friday|the \d+))\b", re.I)
+RELAXED = re.compile(r"\b(no (rush|urgency|hurry)|not urgent|just exploring|no deadline|flexible)\b", re.I)
 BIG = re.compile(r"\b(\d{2,}\s*(pages|screens|products)|enterprise|multi-?language|complex|large|marketplace)\b", re.I)
 SMALL = re.compile(r"\b(simple|small|quick|single|one[- ]page|minor|just a)\b", re.I)
 BUDGET = re.compile(r"\$\s?(\d[\d,]*)k?|(\d[\d,]*)\s?(usd|dollars)", re.I)
@@ -35,7 +36,7 @@ def rules(text: str) -> dict:
     size = "large" if BIG.search(t) else "small" if SMALL.search(t) else "medium"
     m = BUDGET.search(t)
     budget = int((m.group(1) or m.group(2)).replace(",", "")) * (1000 if m and "k" in m.group(0).lower() else 1) if m else 0
-    priority = "high" if URGENT.search(t) or budget >= 3000 else "low" if service == "other" else "medium"
+    priority = "low" if RELAXED.search(t) or service == "other" else "high" if URGENT.search(t) or budget >= 3000 else "medium"
     return {"service": service, "size": size, "priority": priority, "spam": False}
 
 
@@ -70,8 +71,8 @@ def local(text: str) -> dict:
     return clean(json.loads(re.search(r"\{.*?\}", reply, re.S).group(0)))
 
 
-def classify(text: str) -> tuple[dict, str]:
-    """Returns (labels, backend used)."""
+def classify(text: str, scope: str = "", fresh: bool = False, meta: dict | None = None) -> tuple[dict, str]:
+    """Returns (labels, backend used). 'size' is PROJECT SCOPE (small/medium/large), not the client's business size."""
     backend = settings.triage_backend
     if backend in ("auto", "local") and _local_model():
         try:
@@ -80,7 +81,9 @@ def classify(text: str) -> tuple[dict, str]:
             pass
     if backend in ("auto", "llm") and llm.configured():
         try:
-            return clean(llm.ask_json(PROMPT, text[:1500])), f"LLM ({llm.router.last_model})"
+            m = meta if meta is not None else {}
+            labels = clean(llm.ask_json(PROMPT, text[:1500], scope=scope, fresh=fresh, meta=m))
+            return labels, f"LLM ({m.get('model')})"
         except Exception:
             pass
     return rules(text), "rules"

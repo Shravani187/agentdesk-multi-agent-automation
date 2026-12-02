@@ -1,12 +1,11 @@
-"""Multi-agent lead-to-proposal pipeline (LangGraph).
+r"""Multi-agent lead-to-proposal pipeline (LangGraph).
 
-triage --spam--> END
-   \-> research -> writer -> reviewer --needs changes (max N rounds)--> writer
-                                       \-> approved: wait for a human to approve and send
-Each agent records a trace entry (agent, summary, ms) that the dashboard animates.
-Every agent has a deterministic fallback, so the pipeline completes even without an LLM key.
+triage (+ deterministic budget/deadline assessment) --spam--> END
+   \-> research -> writer -> reviewer --critical issues, progress being made--> writer (max N rounds)
+                                       \-> no critical issues: awaiting your approval
+                                       \-> still critical after N rounds or no progress: BLOCKED (cannot be sent)
+Every trace entry records the agent, model, cache status, fallback use and time.
 """
-import re
 import time
 from typing import TypedDict
 
@@ -16,113 +15,156 @@ from . import llm, triage
 from .catalog import describe, quote
 from .config import settings
 from .db import Lead, SessionLocal
+from .pricing import assess, facts_text, money
 from .tools import fetch_site
+from .validate import critical, validate
 
 
 class S(TypedDict, total=False):
     lead_id: int
+    ws: int
+    fresh: bool
+    instructions: str
     text: str
     website: str
     name: str
     company: str
     triage: dict
+    facts: dict
     research: str
-    quote: dict
     proposal: str
     review: dict
     rounds: int
+    prev_codes: list
 
 
-def _save(lead_id: int, agent: str, summary: str, started: float, **fields):
-    """Persist each agent's output as soon as it finishes, so the dashboard can show progress live."""
+def _save(lead_id: int, agent: str, summary: str, started: float, meta: dict | None = None, **fields):
+    """Persist each agent's output immediately so the dashboard shows live progress."""
     with SessionLocal() as db:
         lead = db.get(Lead, lead_id)
         for k, v in fields.items():
             setattr(lead, k, v)
-        lead.trace = [*lead.trace, {"agent": agent, "summary": summary, "ms": int((time.time() - started) * 1000)}]
+        m = meta or {}
+        lead.trace = [*lead.trace, {"agent": agent, "summary": summary, "ms": int((time.time() - started) * 1000),
+                                    "model": m.get("model"), "cache": m.get("cache"), "fallback": m.get("fallback", False)}]
         db.commit()
 
 
 def triage_agent(s: S) -> S:
-    t = time.time()
-    labels, backend = triage.classify(s["text"])
+    t, meta = time.time(), {}
+    labels, backend = triage.classify(s["text"], scope=str(s["ws"]), fresh=s.get("fresh", False), meta=meta)
+    meta["fallback"] = backend == "rules"
+    meta.setdefault("model", backend)
+    facts = assess(s["text"], labels["service"], labels["size"])
     q = quote(labels["service"], labels["size"])
-    summary = "Spam: stopped here." if labels["spam"] else f"{q['name']} · {labels['size']} · {labels['priority']} priority (via {backend})"
-    _save(s["lead_id"], "Triage", summary, t, triage=labels | {"backend": backend}, quote=q, status="spam" if labels["spam"] else "running")
-    return {"triage": labels, "quote": q, "rounds": 0}
+    if labels["spam"]:
+        summary = "Spam: stopped here. No proposal will be written."
+    else:
+        b = facts["budget"]
+        budget = money(b["amount"], b["currency"]) if b["status"] == "ok" else b["status"].replace("_", " ")
+        summary = (f"{q['name']} · scope {labels['size']} · {labels['priority']} priority · budget {budget} · "
+                   f"{facts['proposal_type']} ({backend})")
+    _save(s["lead_id"], "Triage", summary, t, meta, triage=labels | {"backend": backend}, facts=facts, quote=q,
+          status="spam" if labels["spam"] else "running")
+    return {"triage": labels, "facts": facts, "rounds": 0, "prev_codes": []}
 
 
 def research_agent(s: S) -> S:
-    t = time.time()
+    t, meta = time.time(), {"fallback": True}
     site = fetch_site(s["website"]) if s.get("website") else "No website given."
-    notes = f"Service fit: {describe(s['triage']['service'])}\nWebsite: {site}"
+    notes = f"Service fit: {describe(s['triage']['service'])}\nWebsite: {site}\nBusiness size: {s['facts']['business_size']}"
     if llm.configured():
         try:
-            notes = llm.ask(llm.prompt("research"), f"Lead message:\n{s['text']}\n\nWebsite findings:\n{site}\n\nCatalog fit:\n{describe(s['triage']['service'])}")
+            notes = llm.ask(llm.prompt("research"), f"Lead message:\n{s['text']}\n\nWebsite findings:\n{site}\n\nCatalog fit:\n{describe(s['triage']['service'])}",
+                            scope=str(s["ws"]), fresh=s.get("fresh", False), meta=meta)
+            meta["fallback"] = False
         except Exception:
             pass
-    _save(s["lead_id"], "Research", "Checked the website and catalog fit" if "Title:" in site else "Checked catalog fit (no website data)", t, research=notes)
+    _save(s["lead_id"], "Research", "Checked the website and catalog fit" if "Title:" in site else "Checked catalog fit (no website data)", t, meta, research=notes)
     return {"research": notes}
 
 
-def _template(s: S) -> str:
-    q, first = s["quote"], s["name"].split()[0] if s["name"] else "there"
-    price = (f"Based on what you've shared, the estimate is ${q['total']:,} ({q['name']}, about {q['days']} days), "
-             f"with a {round(q['deposit'] / q['total'] * 100)}% deposit (${q['deposit']:,}) to start.") if q.get("total") else \
-            "Your project is outside my standard packages, so I'd suggest a short paid discovery call to scope it properly."
-    return (f"Hi {first},\n\nThanks for reaching out about your project{' at ' + s['company'] if s.get('company') else ''}. "
-            f"Here's how I'd approach it:\n\n- Discovery: confirm goals, audience and must-have features\n- Design: wireframes, then high-fidelity screens for your review\n"
-            f"- Build and launch: develop, test on mobile and desktop, and hand over with a short walkthrough\n\n{price}\n\n"
-            "If this sounds good, reply to this email and I'll send a short agreement and a kickoff call link.\n\nBest regards,\nShravani")
+def template(s: S) -> str:
+    """Deterministic, validated fallback proposal for each reply type."""
+    f, first = s["facts"], (s["name"].split()[0] if s.get("name") else "there")
+    cur, b, d = f["catalog_currency"], f["budget"], f["deadline"]
+    hello = f"Hi {first},\n\nThanks for getting in touch{' about ' + s['company'] if s.get('company') else ''}."
+    sign = "\n\nBest regards,\nShravani"
+    if f["proposal_type"] == "clarification":
+        qs = "\n".join(f"- {q}" for q in f["questions"])
+        price = f"For reference, my {f['service_name'].lower()} packages start at {money(f['reduced_scope_total'], cur)}." if f["known_service"] else \
+            "I'll prepare a quotation once I understand the scope."
+        return f"{hello} Before I put together a quotation, I'd like to understand your project a little better:\n\n{qs}\n\n{price} Just reply to this email with the details.{sign}"
+    budget_line = ""
+    if b["status"] == "ok":
+        budget_line = f"You mentioned a budget of {money(b['amount'], b['currency'])}"
+        if b["currency"] != cur and b["in_catalog_currency"]:
+            budget_line += f" (about {money(b['in_catalog_currency'], cur)} at the {f['fx']['as_of']} ECB rate)"
+        budget_line += ". "
+    if f["proposal_type"] == "negotiation":
+        options = []
+        if f["budget_status"] in ("reduced_scope_fits", "below_minimum"):
+            options.append(f"- A smaller first version: my standard starter package is {money(f['reduced_scope_total'], cur)} (about {f['reduced_scope_days']} days)")
+        options.append(f"- The full scope you described: {money(f['quote_total'], cur)} (about {f['quote_days']} days)")
+        if d["status"] in ("infeasible", "tight"):
+            options.append(f"- A phased plan: a realistic minimum timeline is about {f['reduced_scope_days']} days for the first phase, so {d['raw']} isn't achievable for the full project")
+        return (f"{hello} {budget_line}Based on my price list, the {f['service_name'].lower()} you described is {money(f['quote_total'], cur)}, "
+                f"so I want to be upfront about the gap rather than cut corners. Here are the options:\n\n" + "\n".join(options) +
+                f"\n\nLet me know which direction suits you, or share which features matter most, and I'll put together a firm quotation.{sign}")
+    return (f"{hello} {budget_line}Here's how I'd approach your {f['service_name'].lower()}:\n\n"
+            "- Discovery: confirm goals, audience and must-have features\n- Design: wireframes, then high-fidelity screens for your review\n"
+            "- Build and launch: develop, test on mobile and desktop, and hand over with a walkthrough\n\n"
+            f"Based on my price list, the total is {money(f['quote_total'], cur)}, with delivery in about {f['quote_days']} days. "
+            f"Once you're happy with the scope and price, a {f['deposit']['percent']}% deposit ({money(f['deposit']['amount'], cur)}) starts the project.\n\n"
+            f"If this sounds good, reply to this email and I'll send a short agreement.{sign}")
 
 
 def writer_agent(s: S) -> S:
-    t = time.time()
-    feedback = "\n".join(s.get("review", {}).get("issues", []))
-    draft = _template(s)
+    t, meta = time.time(), {"fallback": True, "model": "template"}
+    issues = s.get("review", {}).get("issues", [])
+    feedback = "\n".join(f"- [{i['severity']}] {i['message']}" for i in issues) or "none"
+    draft = template(s)
     if llm.configured():
         try:
-            draft = llm.ask(llm.prompt("writer", quote=s["quote"], feedback=feedback or "none"),
-                            f"Lead from {s['name']} ({s.get('company') or 'no company'}):\n{s['text']}\n\nResearch notes:\n{s['research']}", 0.4, tier="heavy")
+            draft = llm.ask(llm.prompt("writer", facts=facts_text(s["facts"]), feedback=feedback, instructions=s.get("instructions") or "none"),
+                            f"Lead from {s['name']} ({s.get('company') or 'company not given'}):\n{s['text']}\n\nResearch notes:\n{s['research']}",
+                            0.4, tier="heavy", scope=str(s["ws"]), fresh=s.get("fresh", False) or bool(issues), meta=meta)
+            meta["fallback"] = False
         except Exception:
-            pass
+            meta.update(fallback=True, model="template")
     rounds = s.get("rounds", 0) + 1
-    _save(s["lead_id"], "Writer", f"Drafted proposal (round {rounds})", t, proposal=draft)
+    _save(s["lead_id"], "Writer", f"Drafted {s['facts']['proposal_type']} reply (round {rounds})" + (f", addressing {len(issues)} issue(s)" if issues else ""),
+          t, meta, proposal=draft)
     return {"proposal": draft, "rounds": rounds}
 
 
-BANNED = re.compile(r"\b(guarantee[ds]?|100% (success|satisfaction)|#1 ranking|unlimited revisions)\b", re.I)
-
-
-def review_checks(proposal: str, q: dict) -> list[str]:
-    """Deterministic guardrails the reviewer always applies."""
-    issues = []
-    if q.get("total") and f"{q['total']:,}" not in proposal and str(q["total"]) not in proposal:
-        issues.append(f"State the exact quoted total of ${q['total']:,} from the pricing tool.")
-    if BANNED.search(proposal):
-        issues.append("Remove promises we can't guarantee (e.g. 'guaranteed', 'unlimited revisions').")
-    if len(proposal.split()) > 320:
-        issues.append("Shorten to under 300 words.")
-    if not re.search(r"\b(reply|call|book|schedule)\b", proposal, re.I):
-        issues.append("End with a clear next step (reply or book a call).")
-    return issues
-
-
 def reviewer_agent(s: S) -> S:
-    t = time.time()
-    issues = review_checks(s["proposal"], s["quote"])
-    if not issues and llm.configured():
+    t, meta = time.time(), {"model": "deterministic checks"}
+    issues = validate(s["proposal"], s["facts"])
+    if not critical(issues) and llm.configured():
         try:
-            verdict = llm.ask_json(llm.prompt("reviewer"), f"Lead:\n{s['text']}\n\nProposal:\n{s['proposal']}")
-            issues = [i for i in verdict.get("issues", []) if isinstance(i, str)][:3] if not verdict.get("approved", True) else []
+            m2 = {}
+            verdict = llm.ask_json(llm.prompt("reviewer", facts=facts_text(s["facts"])), f"Lead:\n{s['text']}\n\nProposal:\n{s['proposal']}",
+                                   scope=str(s["ws"]), fresh=s.get("fresh", False), meta=m2)
+            meta = {"model": f"deterministic + {m2.get('model')}", "cache": m2.get("cache")}
+            issues += [{"code": "llm_review", "severity": "warning", "message": i} for i in verdict.get("issues", [])[:3] if isinstance(i, str) and not verdict.get("approved", True)]
         except Exception:
-            pass
-    approved = not issues
-    final = approved or s["rounds"] >= settings.max_review_rounds
-    summary = "Approved for human review" if approved else f"Requested {len(issues)} change(s)" + (" (max rounds reached, sent to human)" if final else "")
-    _save(s["lead_id"], "Reviewer", summary, t, review={"approved": approved, "issues": issues, "rounds": s["rounds"]},
-          **({"status": "awaiting_approval"} if final else {}))
-    return {"review": {"approved": approved, "issues": issues}}
+            meta["fallback"] = True
+    crit = critical(issues)
+    codes = sorted(i["code"] for i in crit)
+    no_progress = bool(crit) and codes == s.get("prev_codes")
+    final = not crit or s["rounds"] >= settings.max_review_rounds or no_progress
+    blocked = bool(crit) and final
+    review = {"approved": not crit, "blocked": blocked, "issues": issues, "rounds": s["rounds"],
+              "reason": "unresolved critical issues after revision" + (" (the writer repeated the same mistakes)" if no_progress else "") if blocked else ""}
+    if not crit:
+        summary = "Passed all checks: ready for your approval" + (f" ({len(issues)} suggestion(s))" if issues else "")
+    elif blocked:
+        summary = f"BLOCKED: {len(crit)} critical issue(s) unresolved. Fix by editing or regenerating; it can't be sent as is."
+    else:
+        summary = f"Sent back to the writer: {len(crit)} critical issue(s)"
+    _save(s["lead_id"], "Reviewer", summary, t, meta, review=review, **({"status": "blocked" if blocked else "awaiting_approval"} if final else {}))
+    return {"review": review, "prev_codes": codes}
 
 
 def build():
@@ -133,20 +175,21 @@ def build():
     g.add_conditional_edges("triage_agent", lambda s: END if s["triage"]["spam"] else "research_agent")
     g.add_edge("research_agent", "writer_agent")
     g.add_edge("writer_agent", "reviewer_agent")
-    g.add_conditional_edges("reviewer_agent", lambda s: END if s["review"]["approved"] or s["rounds"] >= settings.max_review_rounds else "writer_agent")
+    g.add_conditional_edges("reviewer_agent", lambda s: END if s["review"]["approved"] or s["review"]["blocked"] else "writer_agent")
     return g.compile()
 
 
 graph = build()
 
 
-def run(lead_id: int):
+def run(lead_id: int, fresh: bool = False, instructions: str = ""):
+    """Callers must have claimed the lead (status 'running') first; see service.start_run."""
     with SessionLocal() as db:
         lead = db.get(Lead, lead_id)
-        lead.status, lead.trace, lead.review = "running", [], None
-        db.commit()
-        state = {"lead_id": lead.id, "text": lead.message, "website": lead.website, "name": lead.name, "company": lead.company}
+        state = {"lead_id": lead.id, "ws": lead.workspace_id, "fresh": fresh, "instructions": instructions[:500],
+                 "text": lead.message, "website": lead.website, "name": lead.name, "company": lead.company}
     try:
         graph.invoke(state)
     except Exception as e:  # never leave a lead stuck in "running"
         _save(lead_id, "System", f"Pipeline error: {type(e).__name__}", time.time(), status="error")
+

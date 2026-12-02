@@ -232,20 +232,27 @@ def _trim(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 40] + "\n…[trimmed to fit the context budget]"
 
 
-def ask(system: str, user: str, temperature: float = 0.1, tier: str = "light", need: str | None = None) -> str:
+def ask(system: str, user: str, temperature: float = 0.1, tier: str = "light", need: str | None = None,
+        scope: str = "", fresh: bool = False, meta: dict | None = None) -> str:
+    """scope isolates cache entries (e.g. per workspace); fresh skips cached replies (explicit regeneration);
+    meta, if given, is filled with {'model', 'cache'} for traces."""
     system, user = _trim(system, settings.llm_max_system_chars), _trim(user, settings.llm_max_user_chars)
-    key = hashlib.sha256(json.dumps([tier, temperature, need, system, user]).encode()).hexdigest()
-    if (hit := cache.get(key)) is not None:
-        return hit
+    key = hashlib.sha256(json.dumps([scope, tier, temperature, need, system, user]).encode()).hexdigest()
+    if not fresh and (hit := cache.get(key)) is not None:
+        if meta is not None:
+            meta.update(model=hit[1], cache="hit")
+        return hit[0]
     msg = router.call(tier, lambda m: get_chat(temperature, m).invoke([SystemMessage(system), HumanMessage(user)]), need)
     text = msg.content.strip()
-    cache.put(key, text)
+    cache.put(key, (text, router.last_model))
+    if meta is not None:
+        meta.update(model=router.last_model, cache="bypassed" if fresh else "miss")
     return text
 
 
-def ask_json(system: str, user: str, tier: str = "light"):
+def ask_json(system: str, user: str, tier: str = "light", **kw):
     """Ask for JSON and parse the first JSON object/array in the reply (small models add prose around it)."""
-    raw = ask(system, user, 0, tier, need="json")
+    raw = ask(system, user, 0, tier, need="json", **kw)
     m = re.search(r"(\{.*\}|\[.*\])", raw, re.S)
     if not m:
         raise ValueError(f"no JSON in reply: {raw[:120]}")
