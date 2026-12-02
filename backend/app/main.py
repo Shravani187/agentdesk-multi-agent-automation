@@ -119,7 +119,7 @@ class Approve(BaseModel):
 def health():
     from .triage import _local_model
     triage = "fine-tuned" if settings.triage_backend in ("auto", "local") and _local_model() else "llm" if settings.llm_api_key else "rules"
-    return {"ok": True, "llm_error": llm.last_error, "llm": llm.model_name() if settings.llm_api_key else None, "triage": triage}
+    return {"ok": True, "llm_error": llm.last_error, "llm": llm.status() if settings.llm_api_key else None, "triage": triage}
 
 
 @app.post("/api/auth/login")

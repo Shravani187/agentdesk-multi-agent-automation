@@ -58,8 +58,8 @@ def test_spam_stops_after_triage():
 def test_reviewer_sends_bad_drafts_back_to_writer(monkeypatch):
     drafts = iter(["We guarantee results!", "Total is $1,575. Reply to book a call."])
     monkeypatch.setattr(llm, "configured", lambda: True)
-    monkeypatch.setattr(llm, "ask", lambda system, user, t=0.1: next(drafts) if "write short" in system else "notes")
-    monkeypatch.setattr(llm, "ask_json", lambda system, user: {"approved": True, "issues": []} if "review" in system else
+    monkeypatch.setattr(llm, "ask", lambda system, user, *a, **k: next(drafts) if "write short" in system else "notes")
+    monkeypatch.setattr(llm, "ask_json", lambda system, user, *a, **k: {"approved": True, "issues": []} if "review" in system else
                         {"service": "ecommerce", "size": "large", "priority": "high", "spam": "false"})
     lead = service.run_pipeline(make()["id"])
     agents = [t["agent"] for t in lead["trace"]]

@@ -83,7 +83,7 @@ def writer_agent(s: S) -> S:
     if llm.configured():
         try:
             draft = llm.ask(llm.prompt("writer", quote=s["quote"], feedback=feedback or "none"),
-                            f"Lead from {s['name']} ({s.get('company') or 'no company'}):\n{s['text']}\n\nResearch notes:\n{s['research']}")
+                            f"Lead from {s['name']} ({s.get('company') or 'no company'}):\n{s['text']}\n\nResearch notes:\n{s['research']}", 0.4, tier="heavy")
         except Exception:
             pass
     rounds = s.get("rounds", 0) + 1

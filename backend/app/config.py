@@ -8,7 +8,13 @@ class Settings(BaseSettings):
     # Any OpenAI-compatible API (Groq free tier by default). Without a key every agent uses its rule-based fallback.
     llm_base_url: str = "https://api.groq.com/openai/v1"
     llm_api_key: str = ""
-    llm_model: str = "llama-3.3-70b-versatile"
+    # Model routing: comma-separated, in order of preference. Light = quick classification/rewrites, heavy = writing and tool use.
+    llm_light_models: str = "openai/gpt-oss-20b,qwen/qwen3.8-27b,openai/gpt-oss-120b"
+    llm_heavy_models: str = "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b"
+    llm_max_wait: float = 6  # seconds to wait when every model is cooling down, before falling back
+    llm_max_cooldown: float = 120
+    llm_max_system_chars: int = 14000
+    llm_max_user_chars: int = 6000
     llm_timeout: float = 45
 
     # Lead triage: "auto" = fine-tuned local model if installed, else LLM, else rules

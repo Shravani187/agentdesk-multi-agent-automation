@@ -11,6 +11,15 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def fresh_router(monkeypatch):
+    from app import llm
+    llm.cache.data.clear()
+    llm.cache.hits = llm.cache.misses = 0
+    llm.router.state.clear()
+    monkeypatch.setattr(llm.router, "probe", lambda m, need: True)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def tables():
     from app.db import init_db

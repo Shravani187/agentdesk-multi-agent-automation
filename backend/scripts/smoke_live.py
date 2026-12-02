@@ -39,7 +39,7 @@ def wait_done(lead_id, timeout=150):
 def health():
     h = c.get("/api/health").json()
     assert h["ok"], h
-    return f"llm={h['llm']} triage={h['triage']} last_error={h.get('llm_error')}"
+    return f"models={(h['llm'] or {}).get('available')} triage={h['triage']} last_error={h.get('llm_error')}"
 
 
 def pages():
@@ -139,3 +139,13 @@ for ok, name, detail in results:
     print(f"{'PASS' if ok else 'FAIL'}  {name}  {detail}")
 print(f"\n{sum(r[0] for r in results)}/{len(results)} passed against {BASE}")
 sys.exit(0 if all(r[0] for r in results) else 1)
+
+
+def routing_report():
+    h = c.get("/api/health").json()["llm"] or {}
+    for m, st in h.get("models", {}).items():
+        print(f"      {m}: calls={st['calls']} rate_limited={st['rate_limited']} tools={st['tools']} json={st['json']} remaining_tokens={st['remaining_tokens']}")
+    print(f"      cache: {h.get('cache')}")
+
+
+routing_report()

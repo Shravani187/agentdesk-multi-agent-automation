@@ -80,7 +80,7 @@ def classify(text: str) -> tuple[dict, str]:
             pass
     if backend in ("auto", "llm") and llm.configured():
         try:
-            return clean(llm.ask_json(PROMPT, text[:1500])), f"LLM ({llm.model_name()})"
+            return clean(llm.ask_json(PROMPT, text[:1500])), f"LLM ({llm.router.last_model})"
         except Exception:
             pass
     return rules(text), "rules"
