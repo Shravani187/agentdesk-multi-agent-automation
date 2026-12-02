@@ -15,7 +15,7 @@ from app.triage import format_prompt  # noqa: E402  same prompt at train and inf
 
 BASE = "HuggingFaceTB/SmolLM2-135M-Instruct"
 HERE = Path(__file__).parent
-EPOCHS, BATCH, LR, MAXLEN = 2, 8, 3e-4, 256
+EPOCHS, BATCH, LR, MAXLEN = 1, 8, 3e-4, 256  # loss plateaus within one epoch on CPU
 torch.manual_seed(0)
 random.seed(0)
 torch.set_num_threads(max(1, torch.get_num_threads()))
@@ -55,6 +55,8 @@ for epoch in range(EPOCHS):
         step += 1
         if step % 20 == 0:
             print(f"epoch {epoch + 1} step {step}/{steps} loss {loss.item():.4f} ({time.time() - t0:.0f}s)", flush=True)
+        if step % 40 == 0:  # checkpoint so an interrupted run still leaves a usable adapter
+            model.save_pretrained(HERE / "out" / "triage-lora")
 
 out = HERE / "out" / "triage-lora"
 model.save_pretrained(out)

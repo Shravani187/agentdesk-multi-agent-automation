@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, EmailStr, Field
 
-from . import service
+from . import llm, service
 from .config import settings
 from .db import init_db, now
 from .mcp_server import mcp
@@ -52,6 +52,15 @@ async def lifespan(_):
 
 
 app = FastAPI(title="AgentDesk API", version="1.0.0", lifespan=lifespan)
+@app.middleware("http")
+async def security_headers(request, call_next):
+    resp = await call_next(request)
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    return resp
+
+
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
@@ -110,7 +119,7 @@ class Approve(BaseModel):
 def health():
     from .triage import _local_model
     triage = "fine-tuned" if settings.triage_backend in ("auto", "local") and _local_model() else "llm" if settings.llm_api_key else "rules"
-    return {"ok": True, "llm": settings.llm_model if settings.llm_api_key else None, "triage": triage}
+    return {"ok": True, "llm_error": llm.last_error, "llm": llm.model_name() if settings.llm_api_key else None, "triage": triage}
 
 
 @app.post("/api/auth/login")
@@ -217,6 +226,10 @@ class MCPAuth:
 
 
 mcp.settings.streamable_http_path = "/"
+# DNS-rebinding protection targets unauthenticated local servers; this endpoint requires a Bearer token instead,
+# and the public hostname (Render, custom domain) isn't known in advance.
+from mcp.server.transport_security import TransportSecuritySettings  # noqa: E402
+mcp.settings.transport_security = TransportSecuritySettings(enable_dns_rebinding_protection=False)
 app.mount("/mcp", MCPAuth(mcp.streamable_http_app()))
 
 if DIST.exists():
