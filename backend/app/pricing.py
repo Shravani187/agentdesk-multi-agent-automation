@@ -8,6 +8,8 @@ from .fx import convert
 def money(amount, currency) -> str:
     if amount is None:
         return "Quotation pending"
+    if amount < 0:
+        return "-" + money(-amount, currency)
     sym = {"USD": "$", "INR": "₹", "EUR": "€", "GBP": "£"}.get(currency)
     if currency == "INR":  # Indian digit grouping: 1,50,000
         s = f"{int(round(amount)):d}"

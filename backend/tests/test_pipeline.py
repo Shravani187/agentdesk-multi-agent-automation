@@ -497,3 +497,11 @@ def test_api_validation(client, auth_for):
     assert client.put("/api/automation", headers=h, json={"follow_up_days": 0}).status_code == 422
     r = client.get("/api/health")
     assert r.headers["x-frame-options"] == "DENY" and "content-security-policy" in r.headers
+
+
+def test_rules_prefer_specific_service_and_money_format():
+    from app.pricing import money
+    assert rules("I need an e-commerce website for my clothing business")["service"] == "ecommerce"
+    assert rules("Our company needs an AI chatbot website widget")["service"] == "ai_chatbot"
+    assert rules("We need a website redesign")["service"] == "website"
+    assert money(-365.14, "USD") == "-$365" and money(150000, "INR") == "₹1,50,000"

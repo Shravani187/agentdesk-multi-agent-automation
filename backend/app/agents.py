@@ -64,7 +64,8 @@ def triage_agent(s: S) -> S:
         budget = money(b["amount"], b["currency"]) if b["status"] == "ok" else b["status"].replace("_", " ")
         summary = (f"{q['name']} · scope {labels['size']} · {labels['priority']} priority · budget {budget} · "
                    f"{facts['proposal_type']} ({backend})")
-    _save(s["lead_id"], "Triage", summary, t, meta, triage=labels | {"backend": backend}, facts=facts, quote=q,
+    _save(s["lead_id"], "Triage", summary, t, meta, triage=labels | {"backend": backend}, facts=None if labels["spam"] else facts,
+          quote=None if labels["spam"] else q,
           status="spam" if labels["spam"] else "running")
     return {"triage": labels, "facts": facts, "rounds": 0, "prev_codes": []}
 

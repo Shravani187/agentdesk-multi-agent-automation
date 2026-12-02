@@ -10,19 +10,23 @@
 <body class="dash">
   <section class="auth" id="auth" hidden>
     <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>AgentDesk</a>
-    <form class="auth-card" id="login">
-      <h1>Log in</h1>
-      <label>Email<input name="email" type="email" required value="demo@agentdesk.app" autocomplete="email"></label>
-      <label>Password<input name="password" type="password" required value="demo1234" autocomplete="current-password"></label>
-      <button class="btn">Open dashboard</button>
-      <p class="err" role="alert"></p>
-      <p class="small">The demo login is pre-filled. Data is shared with other visitors and emails go to a demo outbox.</p>
-    </form>
+    <div class="auth-card">
+      <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="login">Log in</button><button role="tab" aria-selected="false" data-tab="register">Create workspace</button></div>
+      <form id="login">
+        <label data-only="register" hidden>Business name<input name="name" minlength="2" maxlength="120" autocomplete="organization"></label>
+        <label>Email<input name="email" type="email" required value="demo@agentdesk.app" autocomplete="email"></label>
+        <label>Password<input name="password" type="password" required minlength="8" value="demo1234" autocomplete="current-password"></label>
+        <button class="btn" type="submit">Open dashboard</button>
+        <p class="err" role="alert"></p>
+        <p class="small">The demo login is pre-filled. The demo workspace is shared with other visitors: emails are masked, webhooks are off and nothing is ever emailed. Create your own workspace for private data.</p>
+      </form>
+    </div>
   </section>
 
   <div class="shell" id="shell" hidden>
     <aside class="side">
       <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>AgentDesk</a>
+      <p class="ws" id="ws-name"></p>
       <nav aria-label="Dashboard">
         <button data-view="pipeline" aria-current="page">Pipeline</button>
         <button data-view="automations">Automations</button>
@@ -32,42 +36,58 @@
       </nav>
       <button class="link logout" id="logout">Log out</button>
     </aside>
-    <main class="main">
-      <div class="stats" id="stats"></div>
+    <main class="main" id="main">
+      <div class="stats" id="stats" aria-live="polite"></div>
 
       <section data-panel="pipeline">
         <div class="row"><h1>Pipeline</h1><button class="btn btn-sm" id="new-lead">+ Add lead</button></div>
-        <div class="board" id="board"></div>
+        <div class="board" id="board" aria-label="Pipeline columns"></div>
       </section>
 
       <section data-panel="automations" hidden>
         <h1>Automations</h1>
         <div class="cards2">
-          <article class="card"><h3>Follow-up rule</h3><p>When a proposal is sent and the lead doesn't move on, AgentDesk emails a polite follow-up after <b>3 days</b>. A scheduler checks every 30 seconds.</p>
-            <button class="btn btn-sm" id="fast-forward">Fast-forward 4 days and run now</button><p class="ok" id="ff-msg" role="status"></p></article>
-          <article class="card"><h3>Inbound webhook</h3><p>Send leads from n8n, Zapier, Make, Tally or any form tool. POST JSON with <code>name</code>, <code>email</code> and <code>message</code>:</p>
+          <article class="card"><h2 class="h3">Follow-up rule</h2>
+            <form id="auto-form" class="inline-form">
+              <label class="check"><input type="checkbox" name="enabled"> Send automatic follow-ups</label>
+              <label>Days after sending<input name="days" type="number" min="0.5" max="30" step="0.5" required></label>
+              <button class="btn btn-sm">Save</button><span class="ok" id="auto-msg" role="status"></span>
+            </form>
+            <p class="small">A background job checks every 30 seconds while the server is awake. On the free hosting tier the server sleeps when idle: nothing runs while it sleeps, and overdue follow-ups are sent when it wakes. A follow-up is only sent if the lead is still in "Sent".</p>
+            <div class="sim"><button class="btn btn-ghost btn-sm" id="fast-forward">Demo simulation: process follow-ups due in the next 4 days</button>
+              <p class="small">Simulation only. It doesn't change the clock, and it only affects your workspace.</p><p class="ok" id="ff-msg" role="status"></p></div>
+          </article>
+          <article class="card"><h2 class="h3">Inbound webhook</h2>
+            <div id="webhook-state"></div>
+            <div class="row-btns"><button class="btn btn-sm" id="rotate">Generate new token</button><button class="btn btn-ghost btn-sm danger" id="revoke">Revoke</button></div>
+            <div class="token" id="token-box" hidden><p><b>Copy this token now.</b> It won't be shown again, and the previous token stopped working.</p><code id="token"></code></div>
+            <p class="small">Send leads from n8n, Zapier or Make. Keep the token in your automation tool's secret storage. The token goes in a header, never in the URL:</p>
             <pre class="code"><code id="webhook"></code></pre></article>
         </div>
+        <h2 class="h3">Scheduled follow-ups</h2>
+        <table class="table"><thead><tr><th>Lead</th><th>Due</th><th>Status</th><th>Note</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="scheduled"></tbody></table>
       </section>
 
-      <section data-panel="outbox" hidden><h1>Outbox</h1><p class="muted">Proposals and follow-ups the automation "sent". The demo never emails anyone.</p><div id="outbox" class="outbox"></div></section>
+      <section data-panel="outbox" hidden><h1>Outbox</h1><p class="muted" id="outbox-note"></p><div id="outbox" class="outbox"></div></section>
 
       <section data-panel="mcp" hidden>
         <h1>Model Context Protocol</h1>
-        <p class="muted">AgentDesk is also an MCP server, so you can work the pipeline from Claude Desktop, Cursor or another agent: "show leads waiting for approval", "run the agents on lead 7", "approve it".</p>
+        <p class="muted">AgentDesk is also an MCP server: work your own pipeline from Claude Desktop, Cursor or another agent. Every tool goes through the same checks as this dashboard, so it can't send spam, blocked drafts or duplicate approvals.</p>
         <div class="cards2">
-          <article class="card"><h3>Local (stdio), e.g. Claude Desktop</h3><pre class="code"><code>{ "mcpServers": { "agentdesk": {
+          <article class="card"><h2 class="h3">Local (stdio), e.g. Claude Desktop</h2><pre class="code"><code>{ "mcpServers": { "agentdesk": {
   "command": "python", "args": ["-m", "app.mcp_server"],
-  "cwd": "path/to/agentdesk/backend" } } }</code></pre></article>
-          <article class="card"><h3>Remote (streamable HTTP)</h3><pre class="code"><code id="mcp-url"></code></pre><p class="small">Send your login token as <code>Authorization: Bearer …</code></p></article>
+  "cwd": "path/to/agentdesk/backend",
+  "env": { "MCP_WORKSPACE_EMAIL": "you@example.com" } } } }</code></pre></article>
+          <article class="card"><h2 class="h3">Remote (streamable HTTP)</h2><pre class="code"><code id="mcp-url"></code></pre><p class="small">Send your login token as <code>Authorization: Bearer …</code>. Requests from unknown hostnames are rejected.</p></article>
         </div>
-        <h3>Tools</h3>
-        <ul class="tools"><li><code>list_leads</code> filter by status</li><li><code>get_lead</code> full details and trace</li><li><code>create_lead</code> from an email or call</li>
-          <li><code>run_agents</code> triage → research → write → review</li><li><code>approve_proposal</code> send and schedule a follow-up</li><li><code>pipeline_stats</code> counts and value</li></ul>
+        <h2 class="h3">Tools</h2>
+        <ul class="tools"><li><code>list_leads</code> filter by status</li><li><code>get_lead</code> details, facts and trace</li><li><code>create_lead</code> from an email or call</li>
+          <li><code>run_agents</code> with <code>fresh</code> and <code>instructions</code></li><li><code>approve_proposal</code> re-validated, sends once</li><li><code>pipeline_stats</code> counts and quoted value</li></ul>
       </section>
 
       <section data-panel="model" hidden>
         <h1>Fine-tuned triage model</h1>
+        <p class="notice" id="model-deploy"></p>
         <p class="muted" id="model-note"></p>
         <div id="model"></div>
       </section>
@@ -77,20 +97,33 @@
   <dialog class="drawer" id="drawer" aria-labelledby="d-title">
     <div class="d-head"><div><p class="eyebrow" id="d-status"></p><h2 id="d-title"></h2><p class="muted" id="d-sub"></p></div><button class="x" id="d-close" aria-label="Close">✕</button></div>
     <div class="graph" id="graph"></div>
+    <p class="banner" id="d-banner" role="status" hidden></p>
     <div class="d-body">
-      <div><h3>Message</h3><p class="msg" id="d-msg"></p><div class="chips" id="d-chips"></div><div id="d-quote"></div>
-        <h3>Agent trace</h3><ol class="trace" id="d-trace"></ol></div>
-      <div><h3>Proposal draft</h3><textarea id="d-proposal" rows="16" aria-label="Proposal draft"></textarea><div class="issues" id="d-issues"></div>
-        <div class="actions"><button class="btn btn-ghost btn-sm" id="d-run">Run agents</button><button class="btn btn-ghost btn-sm danger" id="d-reject">Reject</button><button class="btn btn-sm" id="d-approve">Approve &amp; send</button></div>
-        <p class="err" id="d-err" role="alert"></p></div>
+      <div class="d-left">
+        <h3>Message</h3><p class="msg" id="d-msg"></p><div class="chips" id="d-chips"></div>
+        <h3>Budget, pricing and timeline</h3><dl class="facts" id="d-facts"></dl><ul class="questions" id="d-questions"></ul>
+        <div id="d-follow"></div>
+        <h3>Agent trace</h3><ol class="trace" id="d-trace"></ol>
+      </div>
+      <div class="d-right">
+        <div class="row"><h3>Proposal</h3><div class="seg" role="tablist" aria-label="Proposal view"><button role="tab" aria-selected="true" data-pv="preview">Preview</button><button role="tab" aria-selected="false" data-pv="edit">Edit</button></div></div>
+        <div class="preview" id="d-preview" tabindex="0" aria-label="Proposal preview"></div>
+        <textarea id="d-proposal" rows="16" aria-label="Edit proposal" hidden></textarea>
+        <div class="issues" id="d-issues" aria-live="polite"></div>
+        <details class="regen" id="d-regen"><summary>Regenerate</summary>
+          <label>Instructions for the writer <small>(optional, e.g. "shorter", "offer phased delivery")</small><input id="d-instr" maxlength="500"></label>
+          <button class="btn btn-ghost btn-sm" id="d-run">Regenerate (fresh, skips cached replies)</button></details>
+        <div class="actions"><button class="btn btn-ghost btn-sm" id="d-first">Run agents</button><button class="btn btn-ghost btn-sm danger" id="d-reject">Reject</button><button class="btn btn-sm" id="d-approve">Approve &amp; simulate send</button></div>
+        <p class="err" id="d-err" role="alert"></p>
+      </div>
     </div>
   </dialog>
 
-  <dialog class="modal" id="add-dialog">
-    <form method="dialog" id="add-form" class="lead-form"><h2 class="full">Add a lead</h2>
-      <label>Name<input name="name" required minlength="2"></label><label>Email<input name="email" type="email" required></label>
-      <label>Company<input name="company"></label><label>Website<input name="website"></label>
-      <label class="full">Message<textarea name="message" rows="4" required minlength="10"></textarea></label>
+  <dialog class="modal" id="add-dialog" aria-labelledby="add-title">
+    <form method="dialog" id="add-form" class="lead-form"><h2 class="full" id="add-title">Add a lead</h2>
+      <label>Name<input name="name" required minlength="2" maxlength="120"></label><label>Email<input name="email" type="email" required></label>
+      <label>Company<input name="company" maxlength="160"></label><label>Website<input name="website" maxlength="300"></label>
+      <label class="full">Message<textarea name="message" rows="4" required minlength="10" maxlength="3000"></textarea></label>
       <div class="actions full"><button class="btn btn-ghost btn-sm" value="cancel" formnovalidate>Cancel</button><button class="btn btn-sm" value="ok">Add and run agents</button></div></form>
   </dialog>
 </body>

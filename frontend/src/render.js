@@ -15,7 +15,9 @@ export function renderAnswer(text) {
       continue
     }
     if (list) out.push('</ul>'), (list = false)
-    if (line.trim()) out.push(`<p>${line.replace(/^#+\s*/, '')}</p>`)
+    const h = line.match(/^(#{1,4})\s+(.*)/)
+    if (h) out.push(`<h4>${h[2]}</h4>`)
+    else if (line.trim()) out.push(`<p>${line}</p>`)
   }
   if (list) out.push('</ul>')
   return out.join('')

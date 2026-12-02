@@ -17,3 +17,13 @@ describe('renderAnswer', () => {
     expect(citedNumbers('a [1] b [3][1]')).toEqual([1, 3])
   })
 })
+
+describe('proposal preview', () => {
+  it('renders headings and keeps everything escaped', () => {
+    const html = renderAnswer('## Plan\n- Step <script>alert(1)</script>\n**Total** $350')
+    expect(html).toContain('<h4>Plan</h4>')
+    expect(html).toContain('&lt;script&gt;')
+    expect(html).not.toContain('<script>')
+    expect(html).toContain('<strong>Total</strong> $350')
+  })
+})

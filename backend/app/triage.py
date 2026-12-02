@@ -31,8 +31,10 @@ def rules(text: str) -> dict:
     t = text.lower()
     if SPAM.search(t):
         return {"service": "other", "size": "small", "priority": "low", "spam": True}
-    scores = {k: sum(w in t for w in s["keywords"]) for k, s in SERVICES.items()}
-    service = max(scores, key=scores.get) if max(scores.values()) else "other"
+    scores = {k: sum(bool(re.search(rf"\b{re.escape(w)}", t)) for w in s["keywords"]) for k, s in SERVICES.items()}
+    specific = {k: v for k, v in scores.items() if v and k not in ("website", "landing_page")}
+    # "e-commerce website" is an online store: a specific service beats the generic website/landing keywords
+    service = max(specific, key=specific.get) if specific else max(scores, key=scores.get) if max(scores.values()) else "other"
     size = "large" if BIG.search(t) else "small" if SMALL.search(t) else "medium"
     m = BUDGET.search(t)
     budget = int((m.group(1) or m.group(2)).replace(",", "")) * (1000 if m and "k" in m.group(0).lower() else 1) if m else 0

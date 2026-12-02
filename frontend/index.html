@@ -25,11 +25,11 @@
     <section class="how" id="how">
       <h2 class="reveal">A small team of agents, one human in charge</h2>
       <div class="grid">
-        <article class="card reveal"><h3>◎ Triage</h3><p>A fine-tuned SmolLM2 model (LoRA) labels the service, size, priority and spam, with an LLM and rules as fallbacks.</p></article>
+        <article class="card reveal"><h3>◎ Triage</h3><p>Labels the service, project scope, priority and spam, and extracts budget, currency and deadline in code. This hosted demo uses Groq models (rules as fallback); a LoRA fine-tuned SmolLM2 model does the same job when run locally.</p></article>
         <article class="card reveal"><h3>⌕ Research</h3><p>Reads the client's public website with an SSRF-safe fetch tool and checks fit against the service catalog.</p></article>
-        <article class="card reveal"><h3>✎ Writer</h3><p>Drafts a short proposal. Prices come from a deterministic quote tool, never from the model's imagination.</p></article>
-        <article class="card reveal"><h3>✓ Reviewer</h3><p>Applies guardrails (exact price, no over-promising, clear next step) and sends drafts back for revision.</p></article>
-        <article class="card reveal"><h3>★ You</h3><p>Edit and approve. AgentDesk sends the proposal and schedules a follow-up automatically.</p></article>
+        <article class="card reveal"><h3>✎ Writer</h3><p>Drafts a quotation, a budget negotiation or clarifying questions. Prices, currency conversions (ECB rates) and deposits come from code, never from the model.</p></article>
+        <article class="card reveal"><h3>✓ Reviewer</h3><p>Checks every amount, deposit, timeline and promise against the facts. Drafts it can't fix are blocked, never sent.</p></article>
+        <article class="card reveal"><h3>★ You</h3><p>Edit and approve; edits are re-checked. In this demo, sending is simulated (saved to an Outbox), and one follow-up is scheduled.</p></article>
         <article class="card reveal"><h3>⇄ MCP + webhooks</h3><p>Work the pipeline from Claude Desktop or any MCP client, and feed leads in from n8n, Zapier or Make.</p></article>
       </div>
     </section>

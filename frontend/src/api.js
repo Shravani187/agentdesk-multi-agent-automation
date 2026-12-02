@@ -13,7 +13,10 @@ export function createApi(base = '') {
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
       const d = data.detail
-      throw Object.assign(new Error(Array.isArray(d) ? d.map((x) => x.msg).join(', ') : d || `Request failed (${res.status})`), { status: res.status })
+      const msg = Array.isArray(d) ? d.map((x) => x.msg).join(', ')
+        : d && typeof d === 'object' ? [d.message, ...(d.issues || []).map((i) => i.message)].filter(Boolean).join(' ')
+        : d || `Request failed (${res.status})`
+      throw Object.assign(new Error(msg), { status: res.status, issues: d?.issues })
     }
     return data
   }

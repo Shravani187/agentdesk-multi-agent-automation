@@ -16,10 +16,8 @@
 .row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; margin-bottom: 1.6rem; @include bp(700px) { grid-template-columns: 1fr 1fr; }
   .stat { padding: 1rem; border: 1px solid $line; border-radius: $radius; background: $surface; b { display: block; font-size: 1.6rem; } span { color: $muted; font-size: 0.82rem; } } }
-.board { display: grid; grid-template-columns: repeat(6, minmax(190px, 1fr)); gap: 0.8rem; overflow-x: auto; padding-bottom: 0.5rem; }
-.col { background: rgba(15, 23, 42, 0.6); border: 1px solid $line; border-radius: $radius; padding: 0.7rem; min-height: 340px;
-  h3 { font-size: 0.82rem; color: $muted; margin: 0.2rem 0.2rem 0.7rem; display: flex; justify-content: space-between; span { color: $text; } }
-  .empty { color: $line; text-align: center; } }
+.board { display: grid; grid-template-columns: repeat(7, minmax(210px, 1fr)); gap: 0.8rem; overflow-x: auto; padding-bottom: 0.5rem; height: calc(100vh - 230px); min-height: 420px;
+  @include bp(860px) { height: 70vh; } }
 .lead { display: grid; gap: 0.25rem; width: 100%; text-align: left; margin-bottom: 0.6rem; padding: 0.8rem; border-radius: 12px; border: 1px solid $line;
   background: $surface-2; color: $text; font: inherit; cursor: pointer; transition: border-color 0.2s, transform 0.2s;
   &:hover { border-color: $accent; transform: translateY(-2px); }
@@ -56,3 +54,41 @@
 .bar-row { display: grid; grid-template-columns: 170px 1fr 44px; gap: 0.6rem; align-items: center; font-size: 0.8rem; margin-bottom: 0.4rem; span { color: $muted; } b { text-align: right; } }
 .bar { height: 10px; border-radius: 99px; background: $bg; overflow: hidden; i { display: block; height: 100%; width: var(--w); border-radius: 99px; }
   .c0 { background: #64748b; } .c1 { background: $sky; } .c2 { background: $grad; } }
+
+.col { display: flex; flex-direction: column; min-height: 0; background: rgba(15, 23, 42, 0.6); border: 1px solid $line; border-radius: $radius;
+  h3 { position: sticky; top: 0; z-index: 1; font-size: 0.82rem; color: $muted; margin: 0; padding: 0.8rem 0.9rem; display: flex; justify-content: space-between;
+    background: $surface; border-bottom: 1px solid $line; border-radius: $radius $radius 0 0; span { color: $text; } }
+  .col-body { flex: 1; overflow-y: auto; padding: 0.6rem; overscroll-behavior: contain; }
+  .empty { color: $muted; opacity: 0.6; text-align: center; font-size: 0.85rem; } }
+.lead.blocked { border-color: #f59e0b; } .lead:focus-visible { outline: 2px solid $accent; outline-offset: 2px; }
+.drawer { overflow: auto; }
+.d-left, .d-right { min-width: 0; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 0.9rem; margin: 0; font-size: 0.86rem;
+  dt { color: $muted; } dd { margin: 0; } }
+.questions { margin: 0.6rem 0 0; padding-left: 1.1rem; font-size: 0.86rem; .qh { list-style: none; margin-left: -1.1rem; color: $muted; } }
+.follow { font-size: 0.86rem; margin: 0.8rem 0 0; }
+.trace li { display: grid; gap: 0.1rem; } .trace small { color: $muted; font-size: 0.75rem; }
+.seg { display: inline-flex; background: $bg; border-radius: 999px; padding: 3px; border: 1px solid $line;
+  button { border: 0; background: none; color: $muted; padding: 0.3rem 0.8rem; border-radius: 999px; cursor: pointer; font: 600 0.8rem $font;
+    &[aria-selected='true'] { background: $surface-2; color: $text; } } }
+.preview { padding: 1rem 1.1rem; border: 1px solid $line; border-radius: 12px; background: $bg; font-size: 0.92rem; line-height: 1.6; max-height: 52vh; overflow: auto;
+  p { margin: 0 0 0.7rem; } ul { margin: 0 0 0.7rem; padding-left: 1.2rem; } h4 { margin: 0.6rem 0 0.4rem; } }
+.mail .preview { max-height: none; margin: 0 1rem 1rem; }
+.issues { margin-top: 0.6rem; p { margin: 0.3rem 0 0; font-size: 0.85rem; } .crit { color: #fca5a5; } .warn { color: #fbbf24; } .ok { color: $ok; } }
+.banner { margin: 0.6rem 0 0; padding: 0.7rem 0.9rem; border-radius: 10px; font-size: 0.88rem; background: rgba(148, 163, 184, 0.12); border: 1px solid $line;
+  &.blocked { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+  &.spam, &.rejected { background: rgba(248, 113, 113, 0.1); border-color: rgba(248, 113, 113, 0.4); }
+  &.sent, &.followed_up { background: rgba(74, 222, 128, 0.08); border-color: rgba(74, 222, 128, 0.35); }
+  &.running { background: rgba(56, 189, 248, 0.1); border-color: rgba(56, 189, 248, 0.4); } }
+.notice { padding: 0.7rem 0.9rem; border-radius: 10px; background: rgba(167, 139, 250, 0.1); border: 1px solid rgba(167, 139, 250, 0.35); font-size: 0.88rem; }
+.regen { margin-top: 0.8rem; font-size: 0.88rem; summary { cursor: pointer; color: $accent; } label { margin: 0.6rem 0; } }
+.status { font-size: 0.72rem !important; padding: 0.15rem 0.55rem; border-radius: 99px; background: rgba(148, 163, 184, 0.18);
+  &.simulated { color: #e2e8f0 !important; } &.sent { color: $ok !important; } &.failed { color: $danger !important; } }
+.inline-form { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: end; margin-bottom: 0.8rem; label { width: auto; } input[type=number] { width: 7rem; } }
+.check { display: flex !important; align-items: center; gap: 0.5rem; color: $text !important; input { width: auto; } }
+.row-btns { display: flex; gap: 0.6rem; margin: 0.6rem 0; }
+.token { padding: 0.8rem; border-radius: 10px; border: 1px solid rgba(74, 222, 128, 0.4); background: rgba(74, 222, 128, 0.07); p { margin: 0 0 0.4rem; } code { word-break: break-all; } }
+.sim { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed $line; p { margin: 0.4rem 0 0; } }
+.h3 { font-size: 1.05rem; margin: 1.4rem 0 0.6rem; }
+.ws { color: $muted; font-size: 0.82rem; margin: 0; }
+.stats { grid-template-columns: repeat(5, 1fr); @include bp(900px) { grid-template-columns: repeat(2, 1fr); } }
