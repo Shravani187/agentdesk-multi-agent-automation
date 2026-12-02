@@ -2,7 +2,7 @@
 
 **A team of AI agents triages every enquiry, researches the client, drafts a priced proposal and reviews it against guardrails. You approve with one click, it sends, and it follows up automatically. Also an MCP server, so you can run it from Claude Desktop or any MCP client.**
 
-**Live demo:** LIVE_URL · **Dashboard:** LIVE_URL/app.html (`demo@agentdesk.app` / `demo1234`) · **[Demo video](docs/agentdesk-demo.mp4)** · **[Case study](docs/CASE-STUDY.md)**
+**Live demo:** https://agentdesk-multi-agent-automation.onrender.com · **Dashboard:** https://agentdesk-multi-agent-automation.onrender.com/app.html (`demo@agentdesk.app` / `demo1234`) · **[Demo video](docs/agentdesk-demo.mp4)** · **[Case study](docs/CASE-STUDY.md)**
 
 ![AgentDesk dashboard with the animated agent graph](docs/screens/02-lead-detail.png)
 
@@ -29,16 +29,29 @@ flowchart LR
 ```
 
 ## Fine-tuning results
-LoRA (r=16) on `HuggingFaceTB/SmolLM2-135M-Instruct`, trained on 900 synthetic leads in RESULT_SECONDS seconds on a laptop CPU. The test set uses **phrasings held out of training**, for example "a way for customers to buy our candles on the internet" with no "shop" or "store" keyword.
+LoRA (r=16) on `HuggingFaceTB/SmolLM2-135M-Instruct`, trained for 2 epochs on 900 synthetic leads (about 85 minutes of laptop-CPU compute, final loss 0.0047). The test set uses **phrasings held out of training**, for example "a way for customers to buy our candles on the internet" with no "shop" or "store" keyword.
 
-RESULT_TABLE
+Results on 160 unseen test leads ([`finetune/report.json`](finetune/report.json)):
+
+| Model | Valid JSON | Exact match (all 4 labels) | Service | Size | Priority | Spam | ms per lead |
+|---|---|---|---|---|---|---|---|
+| Keyword rules | 100% | 14.4% | 39.4% | 42.5% | 43.8% | 100% | ~0 |
+| SmolLM2-135M, prompt only | 0% | 0% | 0% | 0% | 0% | 0% | 6,051 |
+| **SmolLM2-135M + LoRA** | **100%** | **42.5%** | **51.2%** | **91.2%** | **87.5%** | **99.4%** | 2,409 |
+
+**What this shows:**
+- The base model never produced parseable JSON with this prompt. Fine-tuning taught it the output format, 100% of the time.
+- It roughly tripled exact-match accuracy over the rules.
+- Size and priority generalise well to new phrasings.
+- Service type on unseen wording (51%) is the weak spot. More varied training data, or a larger base model, would be the next step.
+- The hosted demo uses an LLM or the rules for triage, because PyTorch doesn't fit Render's 512 MB free tier. The fine-tuned model runs locally, or with `WITH_ML=1` on a bigger host.
 
 Reproduce it: `python finetune/make_data.py`, then `python ../finetune/train.py` and `python ../finetune/evaluate.py` from `backend/` (needs `requirements-ml.txt`).
 
 ## MCP server
 Tools: `list_leads`, `get_lead`, `create_lead`, `run_agents`, `approve_proposal`, `pipeline_stats`. Resource: `agentdesk://catalog`.
 - **stdio (Claude Desktop):** `{"command": "python", "args": ["-m", "app.mcp_server"], "cwd": "<repo>/backend"}`
-- **HTTP:** `LIVE_URL/mcp/` (streamable HTTP), with header `Authorization: Bearer <login token>`
+- **HTTP:** `https://agentdesk-multi-agent-automation.onrender.com/mcp/` (streamable HTTP), with header `Authorization: Bearer <login token>`
 
 ## Tech stack
 | Layer | Tools |

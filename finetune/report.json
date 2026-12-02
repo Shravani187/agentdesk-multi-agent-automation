@@ -1,0 +1,49 @@
+{
+  "available": true,
+  "test_examples": 160,
+  "train": {
+    "base": "HuggingFaceTB/SmolLM2-135M-Instruct",
+    "examples": 900,
+    "epochs": 2,
+    "batch": 8,
+    "lr": 0.0003,
+    "lora_r": 16,
+    "final_loss": 0.0047,
+    "wall_clock_seconds": 39644,
+    "compute_minutes_estimate": 85,
+    "time_note": "Measured ~22.7 s/step on a laptop CPU over 224 steps (~85 min); wall-clock is longer because the PC slept mid-run."
+  },
+  "results": [
+    {
+      "name": "Keyword rules",
+      "valid_json": 1.0,
+      "exact_match": 0.144,
+      "service": 0.394,
+      "size": 0.425,
+      "priority": 0.438,
+      "spam": 1.0,
+      "ms_per_lead": 0
+    },
+    {
+      "name": "SmolLM2-135M, prompt only",
+      "valid_json": 0.0,
+      "exact_match": 0.0,
+      "service": 0.0,
+      "size": 0.0,
+      "priority": 0.0,
+      "spam": 0.0,
+      "ms_per_lead": 6051
+    },
+    {
+      "name": "SmolLM2-135M + LoRA fine-tune",
+      "valid_json": 1.0,
+      "exact_match": 0.425,
+      "service": 0.512,
+      "size": 0.912,
+      "priority": 0.875,
+      "spam": 0.994,
+      "ms_per_lead": 2409
+    }
+  ],
+  "note": "Synthetic dataset; test set uses held-out phrasings not seen in training."
+}

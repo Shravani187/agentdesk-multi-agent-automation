@@ -137,7 +137,7 @@ $('#fast-forward').onclick = async () => {
 async function loadModel() {
   const m = await api.req('/api/model')
   if (!m.available) return ($('#model').innerHTML = '<p class="muted">No training report found.</p>')
-  $('#model-note').textContent = `LoRA fine-tune of ${m.train.base} on ${m.train.examples} synthetic leads (${m.train.epochs} epochs, r=${m.train.lora_r}, ${m.train.seconds}s on a laptop CPU). Tested on ${m.test_examples} leads written with phrasings held out of training.`
+  $('#model-note').textContent = `LoRA fine-tune of ${m.train.base} on ${m.train.examples} synthetic leads (${m.train.epochs} epochs, r=${m.train.lora_r}, about ${m.train.compute_minutes_estimate} min of laptop-CPU compute). Tested on ${m.test_examples} leads written with phrasings held out of training.`
   const metrics = ['exact_match', 'service', 'size', 'priority', 'spam', 'valid_json']
   $('#model').innerHTML = `<div class="bars">${metrics.map((k) => `<div class="metric"><h4>${k.replace('_', ' ')}</h4>${m.results.map((r, i) =>
     `<div class="bar-row"><span>${escapeHtml(r.name)}</span><div class="bar"><i class="c${i}" style="--w:${r[k] * 100}%"></i></div><b>${Math.round(r[k] * 100)}%</b></div>`).join('')}</div>`).join('')}</div>

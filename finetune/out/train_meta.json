@@ -1,0 +1,12 @@
+{
+  "base": "HuggingFaceTB/SmolLM2-135M-Instruct",
+  "examples": 900,
+  "epochs": 2,
+  "batch": 8,
+  "lr": 0.0003,
+  "lora_r": 16,
+  "final_loss": 0.0047,
+  "wall_clock_seconds": 39644,
+  "compute_minutes_estimate": 85,
+  "time_note": "Measured ~22.7 s/step on a laptop CPU over 224 steps (~85 min); wall-clock is longer because the PC slept mid-run."
+}
