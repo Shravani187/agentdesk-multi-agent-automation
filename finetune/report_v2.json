@@ -1,0 +1,808 @@
+{
+  "test_examples": 160,
+  "results": [
+    {
+      "name": "Keyword rules",
+      "valid_json": 1.0,
+      "exact_match": 0.144,
+      "ms_per_lead": 0,
+      "fields": {
+        "service": {
+          "accuracy": 0.394,
+          "macro": {
+            "precision": 0.326,
+            "recall": 0.304,
+            "f1": 0.268
+          },
+          "per_class": {
+            "landing_page": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 13
+            },
+            "website": {
+              "precision": 1.0,
+              "recall": 0.625,
+              "f1": 0.769,
+              "support": 24
+            },
+            "ecommerce": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 23
+            },
+            "mobile_app": {
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1": 0.667,
+              "support": 20
+            },
+            "ai_chatbot": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 21
+            },
+            "automation": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 21
+            },
+            "other": {
+              "precision": 0.281,
+              "recall": 1.0,
+              "f1": 0.439,
+              "support": 38
+            }
+          },
+          "confusion": {
+            "landing_page": {
+              "other": 13
+            },
+            "website": {
+              "website": 15,
+              "other": 9
+            },
+            "ecommerce": {
+              "other": 23
+            },
+            "mobile_app": {
+              "other": 10,
+              "mobile_app": 10
+            },
+            "ai_chatbot": {
+              "other": 21
+            },
+            "automation": {
+              "other": 21
+            },
+            "other": {
+              "other": 38
+            }
+          }
+        },
+        "size": {
+          "accuracy": 0.425,
+          "macro": {
+            "precision": 0.459,
+            "recall": 0.396,
+            "f1": 0.288
+          },
+          "per_class": {
+            "small": {
+              "precision": 1.0,
+              "recall": 0.188,
+              "f1": 0.316,
+              "support": 64
+            },
+            "medium": {
+              "precision": 0.378,
+              "recall": 1.0,
+              "f1": 0.549,
+              "support": 56
+            },
+            "large": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 40
+            }
+          },
+          "confusion": {
+            "small": {
+              "medium": 52,
+              "small": 12
+            },
+            "medium": {
+              "medium": 56
+            },
+            "large": {
+              "medium": 40
+            }
+          }
+        },
+        "priority": {
+          "accuracy": 0.438,
+          "macro": {
+            "precision": 0.249,
+            "recall": 0.354,
+            "f1": 0.271
+          },
+          "per_class": {
+            "high": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 44
+            },
+            "medium": {
+              "precision": 0.28,
+              "recall": 0.149,
+              "f1": 0.194,
+              "support": 47
+            },
+            "low": {
+              "precision": 0.467,
+              "recall": 0.913,
+              "f1": 0.618,
+              "support": 69
+            }
+          },
+          "confusion": {
+            "high": {
+              "medium": 12,
+              "low": 32
+            },
+            "medium": {
+              "low": 40,
+              "medium": 7
+            },
+            "low": {
+              "low": 63,
+              "medium": 6
+            }
+          }
+        },
+        "spam": {
+          "accuracy": 1.0,
+          "macro": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "per_class": {
+            "True": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "False": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 148
+            }
+          },
+          "confusion": {
+            "True": {
+              "True": 12
+            },
+            "False": {
+              "False": 148
+            }
+          }
+        }
+      },
+      "exact_match_on_valid": 0.144
+    },
+    {
+      "name": "SmolLM2-135M base, original prompt (128 tokens)",
+      "valid_json": 0.006,
+      "exact_match": 0.0,
+      "ms_per_lead": 9642,
+      "fields": {
+        "service": {
+          "accuracy": 0.0,
+          "macro": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "per_class": {
+            "landing_page": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 13
+            },
+            "website": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 24
+            },
+            "ecommerce": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 23
+            },
+            "mobile_app": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 20
+            },
+            "ai_chatbot": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 21
+            },
+            "automation": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 21
+            },
+            "other": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 38
+            }
+          },
+          "confusion": {
+            "landing_page": {
+              "invalid": 13
+            },
+            "website": {
+              "invalid": 24
+            },
+            "ecommerce": {
+              "invalid": 23
+            },
+            "mobile_app": {
+              "invalid": 20
+            },
+            "ai_chatbot": {
+              "invalid": 21
+            },
+            "automation": {
+              "invalid": 20,
+              "other": 1
+            },
+            "other": {
+              "invalid": 38
+            }
+          }
+        },
+        "size": {
+          "accuracy": 0.0,
+          "macro": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "per_class": {
+            "small": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 64
+            },
+            "medium": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 56
+            },
+            "large": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 40
+            }
+          },
+          "confusion": {
+            "small": {
+              "invalid": 63,
+              "medium": 1
+            },
+            "medium": {
+              "invalid": 56
+            },
+            "large": {
+              "invalid": 40
+            }
+          }
+        },
+        "priority": {
+          "accuracy": 0.0,
+          "macro": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "per_class": {
+            "high": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 44
+            },
+            "medium": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 47
+            },
+            "low": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 69
+            }
+          },
+          "confusion": {
+            "high": {
+              "invalid": 44
+            },
+            "medium": {
+              "invalid": 47
+            },
+            "low": {
+              "invalid": 68,
+              "medium": 1
+            }
+          }
+        },
+        "spam": {
+          "accuracy": 0.006,
+          "macro": {
+            "precision": 0.5,
+            "recall": 0.004,
+            "f1": 0.006
+          },
+          "per_class": {
+            "True": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 12
+            },
+            "False": {
+              "precision": 1.0,
+              "recall": 0.007,
+              "f1": 0.013,
+              "support": 148
+            }
+          },
+          "confusion": {
+            "True": {
+              "invalid": 12
+            },
+            "False": {
+              "invalid": 147,
+              "False": 1
+            }
+          }
+        }
+      },
+      "exact_match_on_valid": 0.0
+    },
+    {
+      "name": "SmolLM2-135M base, few-shot chat prompt",
+      "valid_json": 0.887,
+      "exact_match": 0.013,
+      "ms_per_lead": 5565,
+      "fields": {
+        "service": {
+          "accuracy": 0.144,
+          "macro": {
+            "precision": 0.023,
+            "recall": 0.143,
+            "f1": 0.04
+          },
+          "per_class": {
+            "landing_page": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 13
+            },
+            "website": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 24
+            },
+            "ecommerce": {
+              "precision": 0.162,
+              "recall": 1.0,
+              "f1": 0.279,
+              "support": 23
+            },
+            "mobile_app": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 20
+            },
+            "ai_chatbot": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 21
+            },
+            "automation": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 21
+            },
+            "other": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 38
+            }
+          },
+          "confusion": {
+            "landing_page": {
+              "ecommerce": 12,
+              "invalid": 1
+            },
+            "website": {
+              "ecommerce": 23,
+              "invalid": 1
+            },
+            "ecommerce": {
+              "ecommerce": 23
+            },
+            "mobile_app": {
+              "ecommerce": 20
+            },
+            "ai_chatbot": {
+              "ecommerce": 21
+            },
+            "automation": {
+              "ecommerce": 21
+            },
+            "other": {
+              "ecommerce": 22,
+              "invalid": 16
+            }
+          }
+        },
+        "size": {
+          "accuracy": 0.237,
+          "macro": {
+            "precision": 0.089,
+            "recall": 0.317,
+            "f1": 0.139
+          },
+          "per_class": {
+            "small": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 64
+            },
+            "medium": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 56
+            },
+            "large": {
+              "precision": 0.268,
+              "recall": 0.95,
+              "f1": 0.418,
+              "support": 40
+            }
+          },
+          "confusion": {
+            "small": {
+              "large": 53,
+              "invalid": 11
+            },
+            "medium": {
+              "large": 51,
+              "invalid": 5
+            },
+            "large": {
+              "large": 38,
+              "invalid": 2
+            }
+          }
+        },
+        "priority": {
+          "accuracy": 0.275,
+          "macro": {
+            "precision": 0.103,
+            "recall": 0.333,
+            "f1": 0.158
+          },
+          "per_class": {
+            "high": {
+              "precision": 0.31,
+              "recall": 1.0,
+              "f1": 0.473,
+              "support": 44
+            },
+            "medium": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 47
+            },
+            "low": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 69
+            }
+          },
+          "confusion": {
+            "high": {
+              "high": 44
+            },
+            "medium": {
+              "invalid": 5,
+              "high": 42
+            },
+            "low": {
+              "high": 56,
+              "invalid": 13
+            }
+          }
+        },
+        "spam": {
+          "accuracy": 0.844,
+          "macro": {
+            "precision": 0.475,
+            "recall": 0.456,
+            "f1": 0.466
+          },
+          "per_class": {
+            "True": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 12
+            },
+            "False": {
+              "precision": 0.951,
+              "recall": 0.912,
+              "f1": 0.931,
+              "support": 148
+            }
+          },
+          "confusion": {
+            "True": {
+              "False": 7,
+              "invalid": 5
+            },
+            "False": {
+              "False": 135,
+              "invalid": 13
+            }
+          }
+        }
+      },
+      "exact_match_on_valid": 0.014
+    },
+    {
+      "name": "SmolLM2-135M + LoRA (trained prompt)",
+      "valid_json": 1.0,
+      "exact_match": 0.425,
+      "ms_per_lead": 5089,
+      "fields": {
+        "service": {
+          "accuracy": 0.512,
+          "macro": {
+            "precision": 0.436,
+            "recall": 0.503,
+            "f1": 0.379
+          },
+          "per_class": {
+            "landing_page": {
+              "precision": 0.591,
+              "recall": 1.0,
+              "f1": 0.743,
+              "support": 13
+            },
+            "website": {
+              "precision": 1.0,
+              "recall": 0.042,
+              "f1": 0.08,
+              "support": 24
+            },
+            "ecommerce": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 23
+            },
+            "mobile_app": {
+              "precision": 0.606,
+              "recall": 1.0,
+              "f1": 0.755,
+              "support": 20
+            },
+            "ai_chatbot": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 21
+            },
+            "automation": {
+              "precision": 0.357,
+              "recall": 0.476,
+              "f1": 0.408,
+              "support": 21
+            },
+            "other": {
+              "precision": 0.5,
+              "recall": 1.0,
+              "f1": 0.667,
+              "support": 38
+            }
+          },
+          "confusion": {
+            "landing_page": {
+              "landing_page": 13
+            },
+            "website": {
+              "other": 14,
+              "landing_page": 9,
+              "website": 1
+            },
+            "ecommerce": {
+              "mobile_app": 13,
+              "other": 10
+            },
+            "mobile_app": {
+              "mobile_app": 20
+            },
+            "ai_chatbot": {
+              "automation": 18,
+              "other": 3
+            },
+            "automation": {
+              "automation": 10,
+              "other": 11
+            },
+            "other": {
+              "other": 38
+            }
+          }
+        },
+        "size": {
+          "accuracy": 0.912,
+          "macro": {
+            "precision": 0.925,
+            "recall": 0.918,
+            "f1": 0.921
+          },
+          "per_class": {
+            "small": {
+              "precision": 0.868,
+              "recall": 0.922,
+              "f1": 0.894,
+              "support": 64
+            },
+            "medium": {
+              "precision": 0.906,
+              "recall": 0.857,
+              "f1": 0.881,
+              "support": 56
+            },
+            "large": {
+              "precision": 1.0,
+              "recall": 0.975,
+              "f1": 0.987,
+              "support": 40
+            }
+          },
+          "confusion": {
+            "small": {
+              "small": 59,
+              "medium": 5
+            },
+            "medium": {
+              "medium": 48,
+              "small": 8
+            },
+            "large": {
+              "large": 39,
+              "small": 1
+            }
+          }
+        },
+        "priority": {
+          "accuracy": 0.875,
+          "macro": {
+            "precision": 0.889,
+            "recall": 0.864,
+            "f1": 0.874
+          },
+          "per_class": {
+            "high": {
+              "precision": 0.846,
+              "recall": 0.75,
+              "f1": 0.795,
+              "support": 44
+            },
+            "medium": {
+              "precision": 1.0,
+              "recall": 0.915,
+              "f1": 0.956,
+              "support": 47
+            },
+            "low": {
+              "precision": 0.821,
+              "recall": 0.928,
+              "f1": 0.871,
+              "support": 69
+            }
+          },
+          "confusion": {
+            "high": {
+              "low": 11,
+              "high": 33
+            },
+            "medium": {
+              "medium": 43,
+              "low": 3,
+              "high": 1
+            },
+            "low": {
+              "low": 64,
+              "high": 5
+            }
+          }
+        },
+        "spam": {
+          "accuracy": 0.994,
+          "macro": {
+            "precision": 0.962,
+            "recall": 0.996,
+            "f1": 0.978
+          },
+          "per_class": {
+            "True": {
+              "precision": 0.923,
+              "recall": 1.0,
+              "f1": 0.96,
+              "support": 12
+            },
+            "False": {
+              "precision": 1.0,
+              "recall": 0.993,
+              "f1": 0.997,
+              "support": 148
+            }
+          },
+          "confusion": {
+            "True": {
+              "True": 12
+            },
+            "False": {
+              "False": 147,
+              "True": 1
+            }
+          }
+        }
+      },
+      "exact_match_on_valid": 0.425
+    }
+  ],
+  "method": "Corrected, more detailed evaluation (keeps the original report.json untouched).\n\nWhy a v2: the original prompt-only baseline scored 0% because SmolLM2 echoed the schema text\n(\"landing_page|website|...\") and was cut off at 48 new tokens, so no output parsed. v2 separates format failures\nfrom classification errors and gives the base model a fair chance:\n  - base-original: same prompt as before but 128 new tokens (isolates truncation)\n  - base-fewshot: chat template + one worked example with concrete values (fair prompt for an un-tuned model)\n  - fine-tuned: the prompt it was trained on\nSame 160 held-out test leads for every system. Writes report_v2.json with accuracy, macro P/R/F1, per-class\nmetrics and confusion matrices. Usage (from backend/): python ../finetune/evaluate_v2.py",
+  "note": "Synthetic data; held-out phrasings. 'size' is project scope, not business size."
+}
