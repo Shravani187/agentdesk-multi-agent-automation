@@ -8,6 +8,7 @@ from pathlib import Path
 from . import llm
 from .catalog import SERVICES
 from .config import settings
+from .extract import parse_budget
 
 LABELS = {"service": [*SERVICES, "other"], "size": ["small", "medium", "large"], "priority": ["high", "medium", "low"]}
 SPAM = re.compile(r"\b(seo backlinks?|crypto|casino|guest posts?|viagra|loan offer|bitcoin|forex|you (have )?won|claim your|free prize|lottery|jackpot|you are a winner)\b", re.I)
@@ -31,7 +32,7 @@ def rules(text: str) -> dict:
     t = text.lower()
     if SPAM.search(t):
         return {"service": "other", "size": "small", "priority": "low", "spam": True}
-    scores = {k: sum(bool(re.search(rf"\b{re.escape(w)}", t)) for w in s["keywords"]) for k, s in SERVICES.items()}
+    scores = {k: sum(bool(re.search(rf"\b{re.escape(w)}s?\b", t)) for w in s["keywords"]) for k, s in SERVICES.items()}
     specific = {k: v for k, v in scores.items() if v and k not in ("website", "landing_page")}
     # "e-commerce website" is an online store: a specific service beats the generic website/landing keywords
     service = max(specific, key=specific.get) if specific else max(scores, key=scores.get) if max(scores.values()) else "other"
@@ -85,6 +86,11 @@ def classify(text: str, scope: str = "", fresh: bool = False, meta: dict | None 
         try:
             m = meta if meta is not None else {}
             labels = clean(llm.ask_json(PROMPT, text[:1500], scope=scope, fresh=fresh, meta=m))
+            r = rules(text)
+            if labels["spam"] and not r["spam"] and r["service"] != "other" and parse_budget(text)["status"] == "ok":
+                # A real service + a stated budget isn't spam even if the request is unrealistic: let the
+                # pricing/deadline checks answer it, and record that the model's spam verdict was overridden.
+                labels = {**labels, "spam": False, "spam_overridden": True}
             return labels, f"LLM ({m.get('model')})"
         except Exception:
             pass

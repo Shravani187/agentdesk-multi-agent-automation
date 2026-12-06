@@ -128,7 +128,7 @@ async function renderLead(first = false) {
   $('#d-sub').textContent = `${l.name} · ${l.email} · via ${l.source}`
   $('#d-msg').textContent = l.message
   const t = l.triage
-  $('#d-chips').innerHTML = t ? [t.service.replace('_', ' '), `scope: ${t.size}`, `${t.priority} priority`, t.spam ? 'spam' : null, ...(f?.flags || []).map((x) => x.replaceAll('_', ' ')), `triage: ${t.backend}`]
+  $('#d-chips').innerHTML = t ? [t.service.replace('_', ' '), `scope: ${t.size}`, `${t.priority} priority`, t.spam ? 'spam' : null, t.spam_overridden ? 'model said spam: overridden (real service + budget)' : null, ...(f?.flags || []).map((x) => x.replaceAll('_', ' ')), `triage: ${t.backend}`]
     .filter(Boolean).map((c) => `<span class="chip">${esc(c)}</span>`).join('') : ''
   $('#d-facts').innerHTML = t?.spam ? '' : facts(f)
   $('#d-questions').innerHTML = !t?.spam && f?.questions?.length ? '<li class="qh">Questions the reply asks:</li>' + f.questions.map((q) => `<li>${esc(q)}</li>`).join('') : ''
